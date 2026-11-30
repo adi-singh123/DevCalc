@@ -89,6 +89,7 @@ const calculatorLoaders: Record<string, () => Promise<CalculatorModule>> = {
   "sukanya-samriddhi-calculator": () => import("./renderers/SukanyaSamriddhiCalculator"),
   "nps-calculator": () => import("./renderers/NPSCalculator"),
   "gratuity-calculator": () => import("./renderers/Gratuity"),
+  "full-final-settlement-calculator": () => import("./renderers/FullFinalSettlementCalculator"),
   "love-calculator": () => import("./renderers/LoveCalculator"),
   "friendship-calculator": () => import("./renderers/FriendshipCalculator"),
   "dushman-calculator": () => import("./renderers/DushmanCalculator"),
