@@ -25,6 +25,7 @@ const calculatorLoaders: Record<string, () => Promise<CalculatorModule>> = {
   "age-calculator": () => import("./renderers/AgeCalculator"),
   "bmi-calculator": () => import("./renderers/BMICalculator"),
   "percentage-calculator": () => import("./renderers/PercentageCalculator"),
+  "time-percentage-calculator": () => import("./renderers/TimePercentageCalculator"),
   "date-calculator": () => import("./renderers/DateCalculator"),
   "gst-calculator": () => import("./renderers/GSTCalculator"),
   "emi-calculator": () => import("./renderers/EMICalculator"),

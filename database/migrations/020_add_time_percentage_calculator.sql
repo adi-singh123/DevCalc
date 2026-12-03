@@ -1,0 +1,40 @@
+INSERT INTO calculators (
+  slug, name, description, category, is_popular, compare_with_json,
+  seo_title, seo_description, seo_keywords_json, seo_content,
+  editorial_intro, benchmark_context_json, steps_json, formula_json,
+  faqs_json, renderer_key, status, sort_order
+) VALUES (
+  'time-percentage-calculator',
+  'Time Percentage Calculator',
+  'Calculate what percentage one time duration is of another. Compare hours, minutes, seconds, days or weeks and see the percentage and remaining time.',
+  'Math', 0,
+  json('["percentage-calculator","time-duration-calculator","date-calculator","business-days-calculator"]'),
+  'Time Percentage Calculator – Hours, Minutes & Days',
+  'Find what percentage one time duration is of another. Compare hours, minutes, seconds, days or weeks with a clear formula and remaining-time result.',
+  json('["time percentage calculator","percentage of time calculator","hours percentage calculator","minutes percentage calculator","time duration percentage","what percent of time","time ratio calculator"]'),
+  '<h2>What is a time percentage calculator?</h2><p>A time percentage calculator shows how large one duration is compared with another duration. It answers questions such as: what percentage of an eight-hour shift is 90 minutes, how much of a 24-hour day has passed, or what percentage of a two-week project period has been used. The calculation is ordinary percentage arithmetic, but converting both durations to the same unit first avoids common mistakes.</p><h2>Time percentage formula</h2><p>Percentage of time = first duration ÷ second duration × 100. The two values must describe the same kind of duration, but they do not need to be entered in the same unit. For example, 90 minutes and 3 hours can be compared because 3 hours equals 180 minutes. The calculation is 90 ÷ 180 × 100 = 50%.</p><h2>How to calculate a percentage of hours</h2><p>Enter the completed or smaller duration as the first value and the total duration as the second value. If you worked 2.5 hours of an 8-hour shift, the result is 2.5 ÷ 8 × 100 = 31.25%. If you need the time left instead, subtract the first duration from the second duration: 8 − 2.5 = 5.5 hours remaining. This calculator shows both the percentage and the difference.</p><h2>Compare different time units accurately</h2><p>Mixed units are valid only after conversion. One hour is 60 minutes, one day is 24 hours, and one week is 7 days. For example, 45 minutes as a share of 2 hours is not 45 ÷ 2. Convert 2 hours to 120 minutes first: 45 ÷ 120 × 100 = 37.5%. The calculator converts milliseconds, seconds, minutes, hours, days and weeks to seconds internally before applying the formula.</p><h2>Worked examples</h2><p><strong>Study time:</strong> You studied 3 hours out of a planned 5 hours. 3 ÷ 5 × 100 = 60%, with 2 hours remaining. <strong>Project period:</strong> Seven days have passed in a 14-day task. 7 ÷ 14 × 100 = 50%. <strong>Workout:</strong> Twenty minutes of a 45-minute session is 20 ÷ 45 × 100 = 44.44%.</p><h2>Useful ways to use a time percentage</h2><p>Use the result for time blocking, attendance planning, studying, workouts, shift tracking, project progress and event preparation. A percentage describes elapsed time, not the quality or amount of work completed. A project can be 80% through its planned timeline while only 40% of its work is finished, so keep time progress separate from task progress.</p><h2>Limitations and assumptions</h2><p>This calculator compares fixed durations only. It does not account for business days, holidays, breaks, different time zones, daylight-saving changes, calendar-month lengths, overtime policies or payroll rules. Use the <a href="/time-duration-calculator">Time Duration Calculator</a> to find elapsed time between date-and-time values, and use the <a href="/business-days-calculator">Business Days Calculator</a> when weekends need to be excluded.</p>',
+  'Compare two durations with the same clear formula used for any percentage: convert the time values to one unit, divide the first by the second, then multiply by 100.',
+  json('{"title":"A time percentage is a ratio, not a clock reading","badge":"Unit-normalised calculation","stat":"First duration ÷ second duration × 100","description":"Both time values are converted to seconds before calculation. This allows valid comparisons such as minutes against hours or days against weeks.","source":"Standard duration conversion and percentage arithmetic","lastUpdated":"December 2026"}'),
+  json('[{"step":1,"title":"Enter the first duration","description":"Enter the elapsed, completed or smaller time value and select its unit.","icon":"clock"},{"step":2,"title":"Enter the comparison duration","description":"Enter the total duration and select its unit. It must be greater than zero.","icon":"clock"},{"step":3,"title":"Calculate the percentage","description":"The calculator converts both values to seconds, divides the first by the second, then multiplies by 100.","icon":"calculator"},{"step":4,"title":"Read the percentage and remaining time","description":"Use the result to understand the time share. A result above 100% means the first duration is longer than the second.","icon":"result"}]'),
+  json('{"title":"Time percentage formula","formula":"Time percentage = (First duration ÷ Second duration) × 100","explanation":"Convert both durations to the same unit before dividing. This calculator converts selected units to seconds internally, then calculates the ratio and remaining or overrun duration.","example":{"input":"90 minutes compared with 3 hours","output":"3 hours = 180 minutes; (90 ÷ 180) × 100 = 50%; 90 minutes remain."},"useCases":["Tracking study or work-shift progress","Measuring elapsed project timeline","Comparing workout time with a planned session","Finding the share of a day or week used","Checking attendance or break-time proportions"]}'),
+  json('[{"question":"How do I calculate what percentage of time has passed?","answer":"Divide the elapsed time by the total time and multiply by 100. For example, 3 hours out of 8 hours is (3 ÷ 8) × 100 = 37.5%."},{"question":"Can I compare minutes with hours?","answer":"Yes. Convert both durations to the same unit first. For example, 30 minutes is 25% of 2 hours because 2 hours equals 120 minutes and 30 ÷ 120 × 100 = 25%."},{"question":"What does a result above 100% mean?","answer":"It means the first duration is longer than the second. For example, 10 hours compared with an 8-hour plan is 125%, which indicates a 2-hour overrun."},{"question":"How is remaining time calculated?","answer":"Remaining time is the second duration minus the first duration after both are converted to the same unit. If the first duration is longer, the result is shown as an overrun instead."},{"question":"Can I use this for work hours or attendance?","answer":"You can use it for personal planning or a simple progress estimate. It does not apply employer attendance rules, overtime, breaks, holidays, rounding or payroll policies."},{"question":"Does this calculator calculate dates between two calendar dates?","answer":"No. It compares entered durations. Use the Time Duration Calculator for the exact difference between dates and times, then use that duration here if you need a percentage."}]'),
+  'time-percentage-calculator', 'published', 125
+)
+ON CONFLICT(slug) DO UPDATE SET
+  name = excluded.name,
+  description = excluded.description,
+  category = excluded.category,
+  is_popular = excluded.is_popular,
+  compare_with_json = excluded.compare_with_json,
+  seo_title = excluded.seo_title,
+  seo_description = excluded.seo_description,
+  seo_keywords_json = excluded.seo_keywords_json,
+  seo_content = excluded.seo_content,
+  editorial_intro = excluded.editorial_intro,
+  benchmark_context_json = excluded.benchmark_context_json,
+  steps_json = excluded.steps_json,
+  formula_json = excluded.formula_json,
+  faqs_json = excluded.faqs_json,
+  renderer_key = excluded.renderer_key,
+  status = excluded.status,
+  sort_order = excluded.sort_order;
