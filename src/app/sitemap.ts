@@ -11,26 +11,6 @@ import { getPublishedSitePageSlugsFresh } from "@/src/lib/site-pages/repository"
 
 const APP_DIRECTORY = join(process.cwd(), "src", "app");
 
-const STATIC_ROUTE_SETTINGS: Record<
-  string,
-  Pick<MetadataRoute.Sitemap[number], "changeFrequency" | "priority">
-> = {
-  "/": { changeFrequency: "weekly", priority: 1 },
-  "/calculators": { changeFrequency: "weekly", priority: 0.9 },
-  "/blog": { changeFrequency: "weekly", priority: 0.8 },
-  "/website-x-ray": { changeFrequency: "weekly", priority: 0.9 },
-  "/improve-life": { changeFrequency: "weekly", priority: 0.9 },
-  "/what-is-rashi": { changeFrequency: "weekly", priority: 0.9 },
-  "/want-automation": { changeFrequency: "weekly", priority: 0.8 },
-  "/tug-of-war-calculator": { changeFrequency: "weekly", priority: 0.8 },
-  "/college-project": { changeFrequency: "weekly", priority: 0.6 },
-  "/about": { changeFrequency: "weekly", priority: 0.5 },
-  "/contact": { changeFrequency: "weekly", priority: 0.5 },
-  "/advertise": { changeFrequency: "weekly", priority: 0.5 },
-  "/privacy-policy": { changeFrequency: "weekly", priority: 0.3 },
-  "/terms": { changeFrequency: "weekly", priority: 0.3 },
-};
-
 function getStaticAppRoutes(directory = APP_DIRECTORY): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = join(directory, entry.name);
@@ -74,49 +54,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const calculatorUrls = calculators.map((slug) => ({
     url: `${baseUrl}/${slug}`,
-    changeFrequency: "weekly" as const,
-    priority: 0.8,
   }));
 
   const categoryUrls = categories.map((category) => ({
     url: `${baseUrl}/category/${category.slug}`,
-    changeFrequency: "weekly" as const,
-    priority: 0.7,
   }));
 
   const blogUrls = blogs.map((blog) => ({
     url: `${baseUrl}/blog/${blog.slug}`,
     lastModified: blog.updatedAt ?? blog.lastVerified ?? blog.publishedDate,
-    changeFrequency: "weekly" as const,
-    priority: 0.7,
   }));
 
   const stampDutyStateUrls = STAMP_DUTY_STATES.map((state) => ({
     url: `${baseUrl}/stamp-duty-calculator/${state.slug}`,
-    changeFrequency: "weekly" as const,
-    priority: 0.8,
   }));
 
   const roadTaxStateUrls = ROAD_TAX_STATES.map((state) => ({
     url: `${baseUrl}/road-tax-calculator/${state.slug}`,
-    changeFrequency: "weekly" as const,
-    priority: 0.8,
   }));
 
   const staticUrls = getStaticAppRoutes()
     .filter((route) => !["/about", "/privacy-policy", "/terms"].includes(route) || publishedSitePages.includes(route.slice(1)))
     .sort()
-    .map((route) => {
-      const settings = STATIC_ROUTE_SETTINGS[route] ?? {
-        changeFrequency: "weekly" as const,
-        priority: 0.5,
-      };
-
-      return {
-        url: route === "/" ? baseUrl : `${baseUrl}${route}`,
-        ...settings,
-      };
-    });
+    .map((route) => ({
+      url: route === "/" ? baseUrl : `${baseUrl}${route}`,
+    }));
 
   return [
     ...staticUrls,
