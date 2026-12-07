@@ -2,7 +2,7 @@
 
 `npm run blog:calculator:draft` creates one **draft** in the CMS. It does not publish a page, invalidate the live website, add a sitemap URL, or request Google indexing.
 
-The workflow runs once each Monday and can also be started manually from GitHub Actions. A dry run selects and reports the next calculator topic without calling the writing model or touching the database.
+The workflow runs every day at 9:30 AM India time (04:00 UTC) and can also be started manually from GitHub Actions. A dry run selects and reports the next calculator topic without calling the writing model or touching the database.
 
 ## Topic rules
 

@@ -2,7 +2,7 @@ name: Create calculator blog draft
 
 on:
   schedule:
-    - cron: "0 4 * * 1"
+    - cron: "0 4 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
