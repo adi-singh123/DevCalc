@@ -185,13 +185,13 @@ export default async function BlogDetailsPage({ params }: Props) {
       <div className="mx-auto max-w-7xl px-4">
       </div>
 
-      <Script
+      {blog.faqs.length > 0 && <Script
         id="faq-schema"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(faqSchema),
         }}
-      />
+      />}
 
       <main className="mx-auto max-w-7xl px-4 py-10">
         <div className="grid gap-10 lg:grid-cols-4">
@@ -301,7 +301,7 @@ export default async function BlogDetailsPage({ params }: Props) {
                   </h2>}
 
                   <div className="space-y-5">
-                    {section.bodyHtml ? <div className="blog-rich-content space-y-5 leading-8 text-stone-700 dark:text-slate-300 [&_h2]:scroll-mt-24 [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:font-semibold [&_h3]:font-serif [&_h3]:text-2xl [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:underline [&_img]:my-6 [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" dangerouslySetInnerHTML={{ __html: unifiedBody?.bodyHtml ?? section.bodyHtml }} /> : <>{section.paragraphs.map((paragraph, idx) => (
+                    {section.bodyHtml ? <div className="blog-rich-content space-y-5 leading-8 text-stone-700 dark:text-slate-300 [&_h2]:scroll-mt-24 [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:font-semibold [&_h3]:font-serif [&_h3]:text-2xl [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:underline [&_img]:my-6 [&_img]:h-auto [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: unifiedBody?.bodyHtml ?? section.bodyHtml }} /> : <>{section.paragraphs.map((paragraph, idx) => (
                       <p
                         key={idx}
                         className="leading-8 text-stone-700 dark:text-slate-300"
@@ -400,7 +400,7 @@ export default async function BlogDetailsPage({ params }: Props) {
             </div>
 
             {/* FAQs */}
-            <section className="mt-16">
+            {blog.faqs.length > 0 && <section className="mt-16">
               <h2 className="mb-6 font-serif text-3xl font-semibold text-[#26364a] dark:text-white">
                 Frequently Asked Questions
               </h2>
@@ -421,7 +421,7 @@ export default async function BlogDetailsPage({ params }: Props) {
                   </div>
                 ))}
               </div>
-            </section>
+            </section>}
 
             {blog.sources && blog.sources.length > 0 && (
               <section className="mt-16 rounded-2xl border border-stone-200 bg-[#faf7f0] p-6 dark:border-slate-700 dark:bg-slate-900">

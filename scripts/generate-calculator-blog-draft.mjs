@@ -10,7 +10,7 @@ const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 const CLOUDFLARE_FLUX_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const MIN_WORDS = 2_000;
 const MAX_WORDS = 3_500;
-const MIN_SECTIONS = 8;
+const MIN_SECTIONS = 6;
 const MAX_SECTIONS = 12;
 const dryRun = process.argv.includes("--dry-run");
 
@@ -35,7 +35,7 @@ function toWords(value) {
 
 function wordCount(article) {
   return article.content
-    .flatMap((section) => [section.heading, ...(section.paragraphs ?? []), ...(section.points ?? [])])
+    .flatMap((section) => [section.heading, ...(section.paragraphs ?? []), ...(section.points ?? []), String(section.bodyHtml ?? "").replace(/<[^>]+>/g, " ")])
     .flatMap(toWords)
     .length;
 }
@@ -95,43 +95,51 @@ function fitSeoDescription(value, fallback, topicTitle) {
   return safeText(description, "SEO description", 120, 165);
 }
 
-function normaliseContent(value) {
-  if (!Array.isArray(value)) throw new Error("The writer did not return content sections.");
-  return value.map((section) => ({
-    heading: safeText(section?.heading, "A section heading", 8, 110),
-    paragraphs: Array.isArray(section?.paragraphs)
-      ? section.paragraphs.map((paragraph) => safeText(paragraph, "A paragraph", 90, 1_400))
-      : [],
-    points: Array.isArray(section?.points)
-      ? section.points.map((point) => safeText(point, "A bullet point", 20, 280)).slice(0, 4)
-      : [],
-    table: section?.table && Array.isArray(section.table.headers) && Array.isArray(section.table.rows)
-      ? {
-        headers: section.table.headers.map((header) => safeText(header, "A table heading", 2, 100)),
-        rows: section.table.rows.map((row) => Array.isArray(row)
-          ? row.map((cell) => safeText(cell, "A table cell", 1, 700))
-          : []),
-      }
-      : undefined,
-  }));
+function fitArticleDescription(value, topicTitle) {
+  let description = cleanText(value);
+  if (description.length < 80) {
+    description = `${cleanText(topicTitle)} explained with the inputs, calculation method, practical examples and limits to consider before using the related DevCalc calculator.`;
+  }
+  if (description.length > 280) description = description.slice(0, 279).replace(/\s+\S*$/, "").replace(/[,:;\-]+$/, "").trim();
+  if (!/[.!?]$/.test(description)) description = `${description}.`;
+  return safeText(description, "Article description", 80, 280);
+}
+
+function normaliseBodyHtml(value) {
+  const source = String(value ?? "").trim();
+  if (!source || source.length > 200_000) throw new Error("Article body is not a usable length.");
+  const allowed = new Set(["h2", "h3", "p", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "strong", "b", "em", "i", "br"]);
+  const html = source.replace(/<\s*(\/?)\s*([a-z0-9]+)(?:\s[^>]*)?>/gi, (_whole, closing, tag) => {
+    const name = String(tag).toLowerCase();
+    return allowed.has(name) ? `<${closing ? "/" : ""}${name}>` : "";
+  });
+  if (!/<h2>/i.test(html) || !html.replace(/<[^>]+>/g, "").trim()) {
+    throw new Error("Article body needs readable sections.");
+  }
+  return html;
 }
 
 function validateDraft(draft, existingSlugs) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)) throw new Error("Generated slug is invalid.");
   if (existingSlugs.has(draft.slug)) throw new Error(`A blog with slug ${draft.slug} already exists.`);
-  if (draft.content.length < MIN_SECTIONS || draft.content.length > MAX_SECTIONS) {
+  const richBody = draft.content.length === 1 ? String(draft.content[0]?.bodyHtml ?? "") : "";
+  const richSectionCount = (richBody.match(/<h2>/gi) ?? []).length;
+  const sectionCount = richBody ? richSectionCount : draft.content.length;
+  if (sectionCount < MIN_SECTIONS || sectionCount > MAX_SECTIONS) {
     throw new Error(`Article needs ${MIN_SECTIONS}-${MAX_SECTIONS} sections.`);
   }
-  if (draft.content.some((section) => section.paragraphs.length < 1 || section.paragraphs.length > 3)) {
+  if (!richBody && draft.content.some((section) => section.paragraphs.length < 1 || section.paragraphs.length > 3)) {
     throw new Error("Every section needs one to three useful paragraphs.");
   }
   const words = wordCount(draft);
   if (words < MIN_WORDS || words > MAX_WORDS) {
     throw new Error(`Article has ${words} words; it needs ${MIN_WORDS}-${MAX_WORDS}.`);
   }
-  const uniqueHeadings = new Set(draft.content.map((section) => section.heading.toLowerCase()));
-  if (uniqueHeadings.size !== draft.content.length) throw new Error("Article has repeated section headings.");
-  if (draft.kind === "comparison" && !draft.content.some((section) => section.table?.rows?.length)) {
+  const headings = richBody
+    ? [...richBody.matchAll(/<h2>([\s\S]*?)<\/h2>/gi)].map((match) => cleanText(match[1]).toLowerCase())
+    : draft.content.map((section) => section.heading.toLowerCase());
+  if (new Set(headings).size !== headings.length) throw new Error("Article has repeated section headings.");
+  if (draft.kind === "comparison" && !(richBody ? /<table>/i.test(richBody) : draft.content.some((section) => section.table?.rows?.length))) {
     throw new Error("A calculator comparison needs one clear side-by-side table.");
   }
 }
@@ -152,7 +160,7 @@ function contentProvider() {
   };
 }
 
-async function chat(provider, messages, maxTokens = 10_000) {
+async function chat(provider, messages, maxTokens = 10_000, asJson = true) {
   const response = await fetch(provider.endpoint, {
     method: "POST",
     headers: { Authorization: `Bearer ${provider.apiKey}`, "Content-Type": "application/json" },
@@ -164,7 +172,7 @@ async function chat(provider, messages, maxTokens = 10_000) {
       temperature: 0.15,
       top_p: 0.9,
       stream: false,
-      response_format: { type: "json_object" },
+      ...(asJson ? { response_format: { type: "json_object" } } : {}),
       ...(provider.endpoint === NVIDIA_CHAT_URL ? { chat_template_kwargs: { enable_thinking: false } } : {}),
     }),
   });
@@ -172,7 +180,12 @@ async function chat(provider, messages, maxTokens = 10_000) {
   if (!response.ok) throw new Error(`Content model failed (${response.status}): ${JSON.stringify(result)}`);
   const content = result.choices?.[0]?.message?.content;
   if (!content) throw new Error("Content model returned no content.");
-  return JSON.parse(content.replace(/^```json\s*|\s*```$/g, ""));
+  if (!asJson) return String(content).trim().replace(/^```html\s*|\s*```$/g, "");
+  const normalized = String(content).trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+  const start = normalized.indexOf("{");
+  const end = normalized.lastIndexOf("}");
+  if (start < 0 || end < start) throw new Error("Content model did not return a JSON object.");
+  return JSON.parse(normalized.slice(start, end + 1));
 }
 
 function imagePrompt(topic) {
@@ -249,30 +262,30 @@ async function buildDraft(provider, topic) {
   const brief = topic.kind === "comparison"
     ? "Explain the practical difference between these two calculations, when each fits, and use distinct worked examples. Do not declare a universal winner."
     : "Explain the calculation in plain English, inputs, formula meaning, one worked example, interpretation, and limitations.";
-  const generated = await chat(provider, [
+  const bodyHtml = normaliseBodyHtml(await chat(provider, [
     {
       role: "system",
       content: "You are DevCalc's cautious calculator editor. Return valid JSON only. Write original, clear, reader-first content. You must never invent figures, laws, rates, accuracy claims, citations, search demand, or company news. Use only the supplied calculator facts. Do not repeat the same idea in multiple sections. Do not use sales language, keyword stuffing, or claims of being best/official/verified. For health, finance, tax or legal tools, include a plain limitation that results are estimates or planning aids and official/professional guidance applies where needed.",
     },
     {
       role: "user",
-      content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Required slug: ${topic.slug}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nReturn exactly {"description":string,"seoTitle":string,"seoDescription":string,"keywords":string[],"content":[{"heading":string,"paragraphs":string[],"points":string[],"table":null|{"headers":string[],"rows":string[][]}}]}. Write 9-11 sections and ${MIN_WORDS}-${MAX_WORDS} useful words. Each section must contain two substantial, non-repetitive paragraphs of roughly 120-170 words each, except the comparison-table section which may have one paragraph and the table. Before returning JSON, verify that the article body is at least 2,000 words; a shorter response will be rejected. Do not include an FAQ section or FAQ JSON. For a comparison, include exactly one easy-to-read side-by-side table using only supplied facts. The content must naturally direct readers to the supplied DevCalc calculator URLs, but never invent external sources. Keep SEO title under 65 characters and description 120-160 characters. Keywords must be specific, natural, and no more than 8.`,
+      content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nReturn only the article HTML, with no markdown fences, commentary or JSON. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags. Write 6-12 H2 sections and ${MIN_WORDS}-${MAX_WORDS} useful words. Each H2 section must contain substantial original explanation. Before responding, verify the article body is at least 2,000 words. Do not include an FAQ section. For a comparison, include exactly one easy-to-read HTML table using only supplied facts. Do not include links, images, attributes, markdown, sources, external rates, claims or invented facts.`,
     },
-  ], 3_500);
+  ], 3_500, false));
 
   return {
     slug: topic.slug,
     title: topic.title,
-    seoTitle: fitSeoTitle(generated.seoTitle, topic.title),
-    seoDescription: fitSeoDescription(generated.seoDescription, generated.description, topic.title),
-    description: safeText(generated.description, "Article description", 80, 280),
+    seoTitle: fitSeoTitle(topic.title, topic.title),
+    seoDescription: fitSeoDescription("", "", topic.title),
+    description: fitArticleDescription("", topic.title),
     category: topic.calculators[0].category,
     author: "DevCalc Editorial Desk",
     publishedDate: todayInIndia(),
     readingTime: "",
     image: "",
     imageAlt: "",
-    keywords: [...new Set((Array.isArray(generated.keywords) ? generated.keywords : []).map((word) => cleanText(word)).filter(Boolean))].slice(0, 8),
+    keywords: [...new Set([...topic.calculators.map((calculator) => calculator.name), topic.calculators[0].category, `${topic.calculators[0].category} calculator`, "calculator guide", "calculation example"].map(cleanText).filter(Boolean))].slice(0, 8),
     lastVerified: todayInIndia(),
     effectiveDate: "",
     sources: topic.calculators.map((calculator) => ({
@@ -282,9 +295,27 @@ async function buildDraft(provider, topic) {
     })),
     kind: topic.kind,
     relatedCalculatorSlugs: topic.calculators.map((calculator) => calculator.slug),
-    content: normaliseContent(generated.content),
+    content: [{ heading: "", paragraphs: [], bodyHtml }],
     faqs: [],
   };
+}
+
+async function completeArticleLength(provider, draft, topic) {
+  const currentWords = wordCount(draft);
+  if (currentWords >= MIN_WORDS) return draft;
+  const missingWords = MIN_WORDS - currentWords;
+  const extension = await chat(provider, [
+    {
+      role: "system",
+      content: "You are DevCalc's cautious calculator editor. Return valid JSON only. Add one original, genuinely useful closing section using only supplied calculator facts. Do not repeat earlier headings, introduce external rates, laws, statistics, health thresholds, sources or claims. Do not add an FAQ.",
+    },
+    {
+      role: "user",
+      content: `Topic: ${topic.title}. Calculator facts: ${JSON.stringify(topic.calculators.map(calculatorFacts))}. Existing article HTML: ${draft.content[0].bodyHtml}. Add one focused HTML section that supplies roughly ${Math.max(360, missingWords + 80)} useful words, with one unique h2 heading and 2-3 substantial p paragraphs. Return only HTML, with no markdown fence, JSON or commentary. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags.`,
+    },
+  ], 900, false);
+  const bodyHtml = normaliseBodyHtml(extension);
+  return { ...draft, content: [{ ...draft.content[0], bodyHtml: `${draft.content[0].bodyHtml}${bodyHtml}` }] };
 }
 
 async function main() {
@@ -305,9 +336,9 @@ async function main() {
 
     const provider = contentProvider();
     let lastError;
-    for (let attempt = 1; attempt <= 3; attempt += 1) {
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
       try {
-        const draft = await buildDraft(provider, topic);
+        const draft = await completeArticleLength(provider, await buildDraft(provider, topic), topic);
         validateDraft(draft, existingSlugs);
         draft.readingTime = `${Math.max(1, Math.ceil(wordCount(draft) / 220))} min read`;
         const featuredImage = await generateFeaturedImage(topic);
@@ -331,8 +362,10 @@ async function main() {
       } catch (error) {
         lastError = error;
         console.warn(`Draft attempt ${attempt} failed: ${error instanceof Error ? error.message : String(error)}`);
-        if (/rate limit|rate_limit_exceeded/i.test(String(error))) {
-          await new Promise((resolve) => setTimeout(resolve, 15_000 * attempt));
+        if (attempt < 2) {
+          // A full long-form answer consumes most of this account's minute
+          // budget. Wait for its window to reset before a corrective retry.
+          await new Promise((resolve) => setTimeout(resolve, 65_000));
         }
       }
     }

@@ -122,6 +122,56 @@ body {
   background-color: #1e293b !important;
 }
 
+/* Tables inserted through the CMS rich editor need the same readable layout as
+   structured calculator tables. Keep the table itself semantic; on smaller
+   screens its containing article can scroll horizontally instead of crushing
+   cells into unreadable text. */
+.blog-rich-content {
+  min-width: 0;
+}
+
+.blog-rich-content table {
+  width: 100%;
+  min-width: 640px;
+  margin: 1.5rem 0;
+  border-collapse: collapse;
+  text-align: left;
+  line-height: 1.5;
+}
+
+.blog-rich-content th,
+.blog-rich-content td {
+  border: 1px solid #e7e5e4;
+  padding: 0.75rem 1rem;
+  vertical-align: top;
+}
+
+.blog-rich-content th {
+  background: #1f3a5c;
+  color: #fff;
+  font-weight: 600;
+}
+
+.blog-rich-content tbody tr:nth-child(even) {
+  background: #faf7f0;
+}
+
+.dark .blog-rich-content th,
+.dark .blog-rich-content td {
+  border-color: #334155;
+}
+
+.dark .blog-rich-content tbody tr:nth-child(even) {
+  background: #0f172a;
+}
+
+@media (max-width: 700px) {
+  .blog-rich-content {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 
 /* Thin, low-visual-weight scrollbar for scrollable lists */
 .thin-scrollbar {

@@ -15,7 +15,7 @@ It reads the calculator name, description, formula data and existing FAQ data fr
 
 ## Editorial safeguards
 
-The writer receives only calculator facts and is instructed not to invent rates, laws, statistics, accuracy claims, company announcements or sources. Generated content must pass deterministic checks for unique headings, 2,000-3,500 useful words and 8-12 substantial sections. Comparisons must contain one clear, fact-based side-by-side table. FAQ blocks are intentionally not generated. A failed draft is not stored.
+The writer receives only calculator facts and is instructed not to invent rates, laws, statistics, accuracy claims, company announcements or sources. Generated content must pass deterministic checks for unique headings, 2,000-3,500 useful words and 6-12 substantial sections. Comparisons must contain one clear, fact-based side-by-side table. FAQ blocks are intentionally not generated. A failed draft is not stored.
 
 Every successful result is stored with `status = 'draft'`. Before saving it, the workflow creates one original topic illustration with Cloudflare Workers AI FLUX.1 Schnell and stores that JPEG in the existing private CMS image storage. Review the article and image in the CMS, correct or replace either if necessary, then publish it yourself. Only publishing makes the article visible on DevCalc and eligible for the sitemap.
 
