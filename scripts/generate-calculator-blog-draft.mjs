@@ -1,0 +1,345 @@
+import { config as loadEnv } from "dotenv";
+import { createClient } from "@libsql/client";
+import { createHash, randomBytes } from "node:crypto";
+import path from "node:path";
+
+loadEnv({ path: path.join(process.cwd(), ".env.local"), quiet: true });
+
+const NVIDIA_CHAT_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
+const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
+const CLOUDFLARE_FLUX_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const MIN_WORDS = 2_000;
+const MAX_WORDS = 3_500;
+const MIN_SECTIONS = 8;
+const MAX_SECTIONS = 12;
+const dryRun = process.argv.includes("--dry-run");
+
+function requiredEnv(name) {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`${name} is required.`);
+  return value;
+}
+
+function todayInIndia() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function toWords(value) {
+  return String(value).trim().split(/\s+/).filter(Boolean);
+}
+
+function wordCount(article) {
+  return article.content
+    .flatMap((section) => [section.heading, ...(section.paragraphs ?? []), ...(section.points ?? [])])
+    .flatMap(toWords)
+    .length;
+}
+
+function slugify(value) {
+  return String(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 96)
+    .replace(/-+$/g, "");
+}
+
+function parseJson(value, fallback) {
+  try {
+    return JSON.parse(String(value ?? ""));
+  } catch {
+    return fallback;
+  }
+}
+
+function asArray(value, fallback = []) {
+  const parsed = parseJson(value, fallback);
+  return Array.isArray(parsed) ? parsed : fallback;
+}
+
+function cleanText(value) {
+  return String(value ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function safeText(value, label, min = 1, max = 3_000) {
+  const text = cleanText(value);
+  if (text.length < min || text.length > max) throw new Error(`${label} is not a usable length.`);
+  return text;
+}
+
+function fitSeoTitle(value, fallback) {
+  let title = cleanText(value);
+  if (title.length < 20) title = cleanText(fallback);
+  if (title.length > 65) title = title.slice(0, 65).replace(/\s+\S*$/, "").replace(/[,:;\-]+$/, "").trim();
+  return safeText(title, "SEO title", 20, 65);
+}
+
+function fitSeoDescription(value, fallback, topicTitle) {
+  let description = cleanText(value);
+  if (description.length < 120) description = cleanText(fallback);
+  if (description.length < 120) {
+    description = `${cleanText(topicTitle)}. Learn the inputs, calculation method, practical example and limits before using the related DevCalc tool.`;
+  }
+  const helpfulEnding = " Use the related DevCalc calculator to check your own inputs.";
+  if (description.length < 120) description = `${description}${helpfulEnding}`.trim();
+  if (description.length > 165) description = description.slice(0, 164).replace(/\s+\S*$/, "").replace(/[,:;\-]+$/, "").trim();
+  if (!/[.!?]$/.test(description)) description = `${description}.`;
+  return safeText(description, "SEO description", 120, 165);
+}
+
+function normaliseContent(value) {
+  if (!Array.isArray(value)) throw new Error("The writer did not return content sections.");
+  return value.map((section) => ({
+    heading: safeText(section?.heading, "A section heading", 8, 110),
+    paragraphs: Array.isArray(section?.paragraphs)
+      ? section.paragraphs.map((paragraph) => safeText(paragraph, "A paragraph", 90, 1_400))
+      : [],
+    points: Array.isArray(section?.points)
+      ? section.points.map((point) => safeText(point, "A bullet point", 20, 280)).slice(0, 4)
+      : [],
+    table: section?.table && Array.isArray(section.table.headers) && Array.isArray(section.table.rows)
+      ? {
+        headers: section.table.headers.map((header) => safeText(header, "A table heading", 2, 100)),
+        rows: section.table.rows.map((row) => Array.isArray(row)
+          ? row.map((cell) => safeText(cell, "A table cell", 1, 700))
+          : []),
+      }
+      : undefined,
+  }));
+}
+
+function validateDraft(draft, existingSlugs) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)) throw new Error("Generated slug is invalid.");
+  if (existingSlugs.has(draft.slug)) throw new Error(`A blog with slug ${draft.slug} already exists.`);
+  if (draft.content.length < MIN_SECTIONS || draft.content.length > MAX_SECTIONS) {
+    throw new Error(`Article needs ${MIN_SECTIONS}-${MAX_SECTIONS} sections.`);
+  }
+  if (draft.content.some((section) => section.paragraphs.length < 1 || section.paragraphs.length > 3)) {
+    throw new Error("Every section needs one to three useful paragraphs.");
+  }
+  const words = wordCount(draft);
+  if (words < MIN_WORDS || words > MAX_WORDS) {
+    throw new Error(`Article has ${words} words; it needs ${MIN_WORDS}-${MAX_WORDS}.`);
+  }
+  const uniqueHeadings = new Set(draft.content.map((section) => section.heading.toLowerCase()));
+  if (uniqueHeadings.size !== draft.content.length) throw new Error("Article has repeated section headings.");
+  if (draft.kind === "comparison" && !draft.content.some((section) => section.table?.rows?.length)) {
+    throw new Error("A calculator comparison needs one clear side-by-side table.");
+  }
+}
+
+function contentProvider() {
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  if (groqKey) {
+    return {
+      apiKey: groqKey,
+      endpoint: GROQ_CHAT_URL,
+      model: process.env.GROQ_CONTENT_MODEL?.trim() || "openai/gpt-oss-120b",
+    };
+  }
+  return {
+    apiKey: requiredEnv("NVIDIA_API_KEY"),
+    endpoint: NVIDIA_CHAT_URL,
+    model: process.env.NVIDIA_CONTENT_MODEL?.trim() || "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  };
+}
+
+async function chat(provider, messages, maxTokens = 10_000) {
+  const response = await fetch(provider.endpoint, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${provider.apiKey}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(120_000),
+    body: JSON.stringify({
+      model: provider.model,
+      messages,
+      max_tokens: maxTokens,
+      temperature: 0.15,
+      top_p: 0.9,
+      stream: false,
+      response_format: { type: "json_object" },
+      ...(provider.endpoint === NVIDIA_CHAT_URL ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+    }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(`Content model failed (${response.status}): ${JSON.stringify(result)}`);
+  const content = result.choices?.[0]?.message?.content;
+  if (!content) throw new Error("Content model returned no content.");
+  return JSON.parse(content.replace(/^```json\s*|\s*```$/g, ""));
+}
+
+function imagePrompt(topic) {
+  const names = topic.calculators.map((calculator) => calculator.name).join(" and ");
+  const descriptions = topic.calculators.map((calculator) => cleanText(calculator.description)).join(" ");
+  return `Create a clean, original editorial illustration for a calculator blog article titled "${topic.title}". The topic is ${names}. Use the calculator purpose as context: ${descriptions}. Modern minimal vector-inspired style, calm navy and blue palette with a subtle warm accent, clear subject, professional website illustration, spacious composition. Do not include any words, letters, numbers, formulas, logos, brand marks, screenshots, fake UI, watermark, or misleading claims. Do not depict real people or medical/financial results.`.slice(0, 2_000);
+}
+
+async function generateFeaturedImage(topic) {
+  const accountId = requiredEnv("CLOUDFLARE_ACCOUNT_ID");
+  const token = requiredEnv("CLOUDFLARE_AI_TOKEN");
+  const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CLOUDFLARE_FLUX_MODEL}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(120_000),
+    body: JSON.stringify({ prompt: imagePrompt(topic), steps: 6 }),
+  });
+  const payload = await response.json().catch(() => null);
+  const encoded = payload?.result?.image;
+  if (!response.ok || typeof encoded !== "string" || !encoded.trim()) {
+    throw new Error(`Cloudflare image generation failed (${response.status}).`);
+  }
+  const bytes = Buffer.from(encoded, "base64");
+  if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error("Cloudflare returned an invalid image size.");
+  return { id: randomBytes(16).toString("hex"), bytes };
+}
+
+function candidateFor(calculator, calculators, existing) {
+  const linkedSlugs = asArray(calculator.compare_with_json).filter((slug) => typeof slug === "string");
+  const partner = linkedSlugs
+    .map((slug) => calculators.find((item) => item.slug === slug))
+    .find(Boolean);
+  const guideSlug = slugify(`${calculator.slug}-formula-example-guide`);
+  const comparisonSlug = partner ? slugify(`${calculator.slug}-vs-${partner.slug}`) : "";
+  const options = [
+    !existing.has(guideSlug) && {
+      kind: "guide",
+      slug: guideSlug,
+      title: `${calculator.name}: Formula, Example and How to Use It`,
+      calculators: [calculator],
+    },
+    partner && !existing.has(comparisonSlug) && {
+      kind: "comparison",
+      slug: comparisonSlug,
+      title: `${calculator.name} vs ${partner.name}: Which Calculation Should You Use?`,
+      calculators: [calculator, partner],
+    },
+  ].filter(Boolean);
+  return options;
+}
+
+function selectTopic(calculators, existing) {
+  const candidates = calculators.flatMap((calculator) => candidateFor(calculator, calculators, existing));
+  if (!candidates.length) throw new Error("No new calculator-only blog topic is available. Add new calculators or archive duplicate drafts.");
+  // Deterministic rotation means the workflow does not choose unrelated "news" topics.
+  const seed = createHash("sha256").update(todayInIndia()).digest().readUInt32BE(0);
+  return candidates[seed % candidates.length];
+}
+
+function calculatorFacts(calculator) {
+  const formula = parseJson(calculator.formula_json, {});
+  return {
+    slug: calculator.slug,
+    name: calculator.name,
+    description: cleanText(calculator.description),
+    category: calculator.category,
+    formula: typeof formula === "object" && !Array.isArray(formula) ? formula : {},
+    sourceUrl: `https://www.devcalc.in/${calculator.slug}`,
+  };
+}
+
+async function buildDraft(provider, topic) {
+  const facts = topic.calculators.map(calculatorFacts);
+  const brief = topic.kind === "comparison"
+    ? "Explain the practical difference between these two calculations, when each fits, and use distinct worked examples. Do not declare a universal winner."
+    : "Explain the calculation in plain English, inputs, formula meaning, one worked example, interpretation, and limitations.";
+  const generated = await chat(provider, [
+    {
+      role: "system",
+      content: "You are DevCalc's cautious calculator editor. Return valid JSON only. Write original, clear, reader-first content. You must never invent figures, laws, rates, accuracy claims, citations, search demand, or company news. Use only the supplied calculator facts. Do not repeat the same idea in multiple sections. Do not use sales language, keyword stuffing, or claims of being best/official/verified. For health, finance, tax or legal tools, include a plain limitation that results are estimates or planning aids and official/professional guidance applies where needed.",
+    },
+    {
+      role: "user",
+      content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Required slug: ${topic.slug}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nReturn exactly {"description":string,"seoTitle":string,"seoDescription":string,"keywords":string[],"content":[{"heading":string,"paragraphs":string[],"points":string[],"table":null|{"headers":string[],"rows":string[][]}}]}. Write 9-11 sections and ${MIN_WORDS}-${MAX_WORDS} useful words. Each section must contain two substantial, non-repetitive paragraphs of roughly 120-170 words each, except the comparison-table section which may have one paragraph and the table. Before returning JSON, verify that the article body is at least 2,000 words; a shorter response will be rejected. Do not include an FAQ section or FAQ JSON. For a comparison, include exactly one easy-to-read side-by-side table using only supplied facts. The content must naturally direct readers to the supplied DevCalc calculator URLs, but never invent external sources. Keep SEO title under 65 characters and description 120-160 characters. Keywords must be specific, natural, and no more than 8.`,
+    },
+  ], 3_500);
+
+  return {
+    slug: topic.slug,
+    title: topic.title,
+    seoTitle: fitSeoTitle(generated.seoTitle, topic.title),
+    seoDescription: fitSeoDescription(generated.seoDescription, generated.description, topic.title),
+    description: safeText(generated.description, "Article description", 80, 280),
+    category: topic.calculators[0].category,
+    author: "DevCalc Editorial Desk",
+    publishedDate: todayInIndia(),
+    readingTime: "",
+    image: "",
+    imageAlt: "",
+    keywords: [...new Set((Array.isArray(generated.keywords) ? generated.keywords : []).map((word) => cleanText(word)).filter(Boolean))].slice(0, 8),
+    lastVerified: todayInIndia(),
+    effectiveDate: "",
+    sources: topic.calculators.map((calculator) => ({
+      title: `${calculator.name} on DevCalc`,
+      url: `https://www.devcalc.in/${calculator.slug}`,
+      publisher: "DevCalc",
+    })),
+    kind: topic.kind,
+    relatedCalculatorSlugs: topic.calculators.map((calculator) => calculator.slug),
+    content: normaliseContent(generated.content),
+    faqs: [],
+  };
+}
+
+async function main() {
+  const databaseUrl = requiredEnv("TURSO_DATABASE_URL");
+  const databaseAuthToken = requiredEnv("TURSO_AUTH_TOKEN");
+  const database = createClient({ url: databaseUrl, authToken: databaseAuthToken });
+  try {
+    const [calculatorResult, blogResult] = await Promise.all([
+      database.execute(`SELECT slug, name, description, category, compare_with_json, formula_json, faqs_json FROM calculators WHERE status = 'published' ORDER BY is_popular DESC, sort_order, name`),
+      database.execute("SELECT slug FROM blog_posts WHERE status IN ('draft', 'published')"),
+    ]);
+    const calculators = calculatorResult.rows.map((row) => ({ ...row }));
+    const existingSlugs = new Set(blogResult.rows.map((row) => String(row.slug)));
+    const topic = selectTopic(calculators, existingSlugs);
+    console.log(`Selected calculator-only ${topic.kind} topic: ${topic.title}`);
+    console.log(`Related calculators: ${topic.calculators.map((calculator) => calculator.slug).join(", ")}`);
+    if (dryRun) return;
+
+    const provider = contentProvider();
+    let lastError;
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        const draft = await buildDraft(provider, topic);
+        validateDraft(draft, existingSlugs);
+        draft.readingTime = `${Math.max(1, Math.ceil(wordCount(draft) / 220))} min read`;
+        const featuredImage = await generateFeaturedImage(topic);
+        draft.image = `/cms-image/${featuredImage.id}`;
+        draft.imageAlt = `Illustration for ${topic.title}`;
+        await database.execute({
+          sql: "INSERT INTO cms_images (id, mime_type, bytes) VALUES (?, 'image/jpeg', ?)",
+          args: [featuredImage.id, featuredImage.bytes],
+        });
+        try {
+          await database.execute({
+          sql: `INSERT INTO blog_posts (slug, title, seo_title, seo_description, description, category, author, published_at, reading_time, image_url, image_alt, keywords_json, last_verified_at, effective_date, sources_json, related_calculator_slugs_json, content_json, faqs_json, status, is_featured) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 0)`,
+          args: [draft.slug, draft.title, draft.seoTitle, draft.seoDescription, draft.description, draft.category, draft.author, draft.publishedDate, draft.readingTime, draft.image, draft.imageAlt, JSON.stringify(draft.keywords), draft.lastVerified, draft.effectiveDate, JSON.stringify(draft.sources), JSON.stringify(draft.relatedCalculatorSlugs), JSON.stringify(draft.content), JSON.stringify(draft.faqs)],
+          });
+        } catch (error) {
+          await database.execute({ sql: "DELETE FROM cms_images WHERE id = ?", args: [featuredImage.id] });
+          throw error;
+        }
+        console.log(`Created CMS review draft: ${draft.slug}`);
+        return;
+      } catch (error) {
+        lastError = error;
+        console.warn(`Draft attempt ${attempt} failed: ${error instanceof Error ? error.message : String(error)}`);
+        if (/rate limit|rate_limit_exceeded/i.test(String(error))) {
+          await new Promise((resolve) => setTimeout(resolve, 15_000 * attempt));
+        }
+      }
+    }
+    throw lastError;
+  } finally {
+    database.close();
+  }
+}
+
+await main();
