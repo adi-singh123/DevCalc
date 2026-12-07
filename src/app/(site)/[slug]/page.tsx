@@ -20,7 +20,6 @@ import { getCategorySlug } from "@/src/data/categories/Category";
 import EmbedCalculatorSection from "@/src/components/calculator/EmbedCalculatorSection";
 import LatestArticlesForCalculator from "@/src/components/blog/LatestArticlesForCalculator";
 import CalculatorPageHero from "@/src/components/calculator/CalculatorPageHero";
-import ElectriViewCalculatorBanner from "@/src/components/ads/ElectriViewCalculatorBanner";
 
 // Calculator content is database-backed and rendered on every request so
 // updates are reflected without a deployment and remain present in page HTML.
@@ -131,8 +130,6 @@ export default async function CalculatorPage({ params }: Props) {
           },
         ]}
       />
-
-      <ElectriViewCalculatorBanner />
 
       <CalculatorPageHero calculator={calculator} />
       <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_320px]">

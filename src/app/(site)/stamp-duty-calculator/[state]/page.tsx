@@ -9,7 +9,6 @@ import StampDutyCalculator from "@/src/components/calculator/renderers/StampDuty
 import InteractiveFaq from "@/src/components/common/InteractiveFaq";
 import StateSelectorSection from "@/src/components/calculator/StateSelectorSection";
 import Breadcrumbs from "@/src/components/seo/Breadcrumb";
-import ElectriViewCalculatorBanner from "@/src/components/ads/ElectriViewCalculatorBanner";
 import {
   Calendar,
   CheckCircle2,
@@ -201,8 +200,6 @@ export default async function StampDutyStatePage({
             { label: `${state.stateName} Stamp Duty` },
           ]}
         />
-
-        <ElectriViewCalculatorBanner />
 
 
         {/* Page Header */}
