@@ -14,7 +14,7 @@ export default function ElectriViewCalculatorBanner() {
         href="https://electriview.com/"
         target="_blank"
         rel="sponsored nofollow noopener noreferrer"
-        className="block h-[100px] w-full overflow-hidden rounded-md border border-stone-200 bg-stone-100 shadow-sm transition hover:border-[#1f3a5c] focus:outline-none focus:ring-2 focus:ring-[#1f3a5c] focus:ring-offset-2 dark:border-slate-700 dark:bg-slate-800"
+        className="block h-[100px] w-full overflow-hidden rounded-md border border-stone-200 bg-[#f7f7f5] shadow-sm transition hover:border-[#1f3a5c] focus:outline-none focus:ring-2 focus:ring-[#1f3a5c] focus:ring-offset-2 dark:border-slate-700 dark:bg-slate-800"
         aria-label="Visit ElectriView, India's EV research platform (opens in a new tab)"
       >
         <Image
@@ -23,7 +23,7 @@ export default function ElectriViewCalculatorBanner() {
           width={1600}
           height={533}
           sizes="(min-width: 768px) 100vw, 0px"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
           priority
         />
       </a>
