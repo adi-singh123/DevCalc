@@ -142,6 +142,56 @@ function validateDraft(draft, existingSlugs) {
   if (draft.kind === "comparison" && !(richBody ? /<table>/i.test(richBody) : draft.content.some((section) => section.table?.rows?.length))) {
     throw new Error("A calculator comparison needs one clear side-by-side table.");
   }
+  validateEditorialQuality(draft, richBody, headings);
+}
+
+function hasHeading(headings, expression) {
+  return headings.some((heading) => expression.test(heading));
+}
+
+function validateEditorialQuality(draft, richBody, headings) {
+  const body = cleanText(richBody).toLowerCase();
+  const genericPhrases = ["no sign-up", "instant calculation", "best calculator", "formula explained", "verified standard"];
+  if (genericPhrases.some((phrase) => body.includes(phrase))) {
+    throw new Error("Article contains generic calculator boilerplate instead of reader-first guidance.");
+  }
+
+  const paragraphCount = (richBody.match(/<p>/gi) ?? []).length;
+  if (paragraphCount < 8) throw new Error("Article needs enough substantial explanatory paragraphs.");
+
+  if (draft.kind === "guide") {
+    const guideChecks = [
+      [/what|meaning|purpose/, "what the calculator explains"],
+      [/input|value|information you need/, "the required inputs"],
+      [/formula|method|how .* work|calculation/, "the formula or calculation method"],
+      [/example|worked/, "a clearly labelled worked example"],
+      [/result|interpret|understand/, "how to interpret the result"],
+      [/mistake|limit|consider|tip/, "common mistakes, limits, or practical tips"],
+    ];
+    for (const [expression, label] of guideChecks) {
+      if (!hasHeading(headings, expression)) throw new Error(`Guide is missing a section about ${label}.`);
+    }
+    if (!/illustrative|example only|sample/.test(body)) {
+      throw new Error("Guide needs to identify worked-example values as illustrative.");
+    }
+    return;
+  }
+
+  const comparisonChecks = [
+    [/what .* mean|meaning|overview/, "what both calculators mean"],
+    [/comparison|side.by.side|difference/, "a side-by-side comparison"],
+    [/example|worked/, "examples for both calculators"],
+    [/when to use|which .* use|choose/, "when to use each calculator"],
+    [/limit|consider|mistake/, "limitations or cautions"],
+  ];
+  for (const [expression, label] of comparisonChecks) {
+    if (!hasHeading(headings, expression)) throw new Error(`Comparison is missing a section about ${label}.`);
+  }
+  const tableRows = (richBody.match(/<tr>/gi) ?? []).length;
+  if (tableRows < 5) throw new Error("Comparison table needs a header plus at least four useful comparison rows.");
+  if (!/illustrative|example only|sample/.test(body)) {
+    throw new Error("Comparison needs to identify worked-example values as illustrative.");
+  }
 }
 
 function contentProvider() {
@@ -260,8 +310,11 @@ function calculatorFacts(calculator) {
 async function buildDraft(provider, topic) {
   const facts = topic.calculators.map(calculatorFacts);
   const brief = topic.kind === "comparison"
-    ? "Explain the practical difference between these two calculations, when each fits, and use distinct worked examples. Do not declare a universal winner."
-    : "Explain the calculation in plain English, inputs, formula meaning, one worked example, interpretation, and limitations.";
+    ? "Teach the difference between both calculations. Explain what each one means, how their inputs and methods differ, when each should be used, and where neither should be treated as final advice. Do not declare a universal winner."
+    : "Teach the calculation in plain English: what it answers, the inputs, the formula or method, a worked example, result interpretation, mistakes and limitations.";
+  const requiredStructure = topic.kind === "comparison"
+    ? `Use these H2 sections in this order: What Each Calculator Means; Side-by-Side Comparison; How Their Methods Differ; Illustrative Examples; Key Differences That Matter; When to Use Each Calculator; Limits and Careful Use. The side-by-side comparison must contain exactly one HTML table with a header and at least these rows: purpose, primary inputs, calculation method, output, and best use case. Give a short illustrative example for both calculators, clearly labelled as illustrative.`
+    : `Use these H2 sections in this order: What This Calculator Explains; Inputs You Need; Formula or Calculation Method; Worked Example; How to Interpret the Result; Common Mistakes and Practical Limits. Explain every formula symbol or calculation step using only the supplied facts. Label all example values as illustrative; never present them as official rates, thresholds, rules, or personalised advice.`;
   const bodyHtml = normaliseBodyHtml(await chat(provider, [
     {
       role: "system",
@@ -269,7 +322,7 @@ async function buildDraft(provider, topic) {
     },
     {
       role: "user",
-      content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nReturn only the article HTML, with no markdown fences, commentary or JSON. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags. Write 6-12 H2 sections and ${MIN_WORDS}-${MAX_WORDS} useful words. Each H2 section must contain substantial original explanation. Before responding, verify the article body is at least 1,500 words. Do not include an FAQ section. For a comparison, include exactly one easy-to-read HTML table using only supplied facts. Do not include links, images, attributes, markdown, sources, external rates, claims or invented facts.`,
+      content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nQuality structure: ${requiredStructure}\n\nReturn only the article HTML, with no markdown fences, commentary or JSON. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags. Write 6-12 H2 sections and ${MIN_WORDS}-${MAX_WORDS} useful words, but never pad with generic filler. Every paragraph must help a reader understand the calculator or decide how to use it. Do not include an FAQ section. Do not include links, images, attributes, markdown, sources, external rates, claims or invented facts. Never use generic sales phrases such as instant calculation, no sign-up, best calculator, formula explained, or verified standard.`,
     },
   ], 3_500, false));
 
