@@ -8,7 +8,7 @@ loadEnv({ path: path.join(process.cwd(), ".env.local"), quiet: true });
 const NVIDIA_CHAT_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 const CLOUDFLARE_FLUX_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-const MIN_WORDS = 2_000;
+const MIN_WORDS = 1_500;
 const MAX_WORDS = 3_500;
 const MIN_SECTIONS = 6;
 const MAX_SECTIONS = 12;
@@ -105,7 +105,7 @@ function fitArticleDescription(value, topicTitle) {
   return safeText(description, "Article description", 80, 280);
 }
 
-function normaliseBodyHtml(value) {
+function normaliseBodyHtml(value, { requireHeading = true } = {}) {
   const source = String(value ?? "").trim();
   if (!source || source.length > 200_000) throw new Error("Article body is not a usable length.");
   const allowed = new Set(["h2", "h3", "p", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "strong", "b", "em", "i", "br"]);
@@ -113,7 +113,7 @@ function normaliseBodyHtml(value) {
     const name = String(tag).toLowerCase();
     return allowed.has(name) ? `<${closing ? "/" : ""}${name}>` : "";
   });
-  if (!/<h2>/i.test(html) || !html.replace(/<[^>]+>/g, "").trim()) {
+  if ((requireHeading && !/<h2>/i.test(html)) || !html.replace(/<[^>]+>/g, "").trim()) {
     throw new Error("Article body needs readable sections.");
   }
   return html;
@@ -269,7 +269,7 @@ async function buildDraft(provider, topic) {
     },
     {
       role: "user",
-      content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nReturn only the article HTML, with no markdown fences, commentary or JSON. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags. Write 6-12 H2 sections and ${MIN_WORDS}-${MAX_WORDS} useful words. Each H2 section must contain substantial original explanation. Before responding, verify the article body is at least 2,000 words. Do not include an FAQ section. For a comparison, include exactly one easy-to-read HTML table using only supplied facts. Do not include links, images, attributes, markdown, sources, external rates, claims or invented facts.`,
+      content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nReturn only the article HTML, with no markdown fences, commentary or JSON. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags. Write 6-12 H2 sections and ${MIN_WORDS}-${MAX_WORDS} useful words. Each H2 section must contain substantial original explanation. Before responding, verify the article body is at least 1,500 words. Do not include an FAQ section. For a comparison, include exactly one easy-to-read HTML table using only supplied facts. Do not include links, images, attributes, markdown, sources, external rates, claims or invented facts.`,
     },
   ], 3_500, false));
 
@@ -301,21 +301,37 @@ async function buildDraft(provider, topic) {
 }
 
 async function completeArticleLength(provider, draft, topic) {
-  const currentWords = wordCount(draft);
-  if (currentWords >= MIN_WORDS) return draft;
-  const missingWords = MIN_WORDS - currentWords;
-  const extension = await chat(provider, [
-    {
-      role: "system",
-      content: "You are DevCalc's cautious calculator editor. Return valid JSON only. Add one original, genuinely useful closing section using only supplied calculator facts. Do not repeat earlier headings, introduce external rates, laws, statistics, health thresholds, sources or claims. Do not add an FAQ.",
-    },
-    {
-      role: "user",
-      content: `Topic: ${topic.title}. Calculator facts: ${JSON.stringify(topic.calculators.map(calculatorFacts))}. Existing article HTML: ${draft.content[0].bodyHtml}. Add one focused HTML section that supplies roughly ${Math.max(360, missingWords + 80)} useful words, with one unique h2 heading and 2-3 substantial p paragraphs. Return only HTML, with no markdown fence, JSON or commentary. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags.`,
-    },
-  ], 900, false);
-  const bodyHtml = normaliseBodyHtml(extension);
-  return { ...draft, content: [{ ...draft.content[0], bodyHtml: `${draft.content[0].bodyHtml}${bodyHtml}` }] };
+  let completedDraft = draft;
+
+  // Models occasionally stop just short of the required length. Extend in
+  // small, useful increments instead of discarding an otherwise good draft.
+  for (let extensionAttempt = 0; extensionAttempt < 3; extensionAttempt += 1) {
+    const currentWords = wordCount(completedDraft);
+    if (currentWords >= MIN_WORDS) return completedDraft;
+
+    const existingBody = completedDraft.content[0].bodyHtml;
+    const headingCount = (existingBody.match(/<h2>/gi) ?? []).length;
+    const canAddSection = headingCount < MAX_SECTIONS;
+    const missingWords = MIN_WORDS - currentWords;
+    const requestedWords = Math.min(750, Math.max(420, missingWords + 220));
+    const extension = await chat(provider, [
+      {
+        role: "system",
+        content: "You are DevCalc's cautious calculator editor. Add original, genuinely useful detail using only supplied calculator facts. Do not repeat content, introduce external rates, laws, statistics, health thresholds, sources or claims. Do not add an FAQ.",
+      },
+      {
+        role: "user",
+        content: `Topic: ${topic.title}. Calculator facts: ${JSON.stringify(topic.calculators.map(calculatorFacts))}. Existing article HTML: ${existingBody}. Add at least ${requestedWords} useful words. ${canAddSection ? "Start with one unique h2 heading followed by 2-3 substantial p paragraphs." : "Do not add another heading; add 2-3 substantial p paragraphs that deepen the final section."} Return only HTML, with no markdown fence, JSON or commentary. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags.`,
+      },
+    ], 1_400, false);
+    const bodyHtml = normaliseBodyHtml(extension, { requireHeading: canAddSection });
+    completedDraft = {
+      ...completedDraft,
+      content: [{ ...completedDraft.content[0], bodyHtml: `${existingBody}${bodyHtml}` }],
+    };
+  }
+
+  return completedDraft;
 }
 
 async function main() {

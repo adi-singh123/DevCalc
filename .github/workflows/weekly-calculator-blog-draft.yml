@@ -2,7 +2,8 @@ name: Create calculator blog draft
 
 on:
   schedule:
-    - cron: "0 4 * * *"
+    # 9:47 AM Asia/Kolkata. Avoid the busy top-of-hour schedule window.
+    - cron: "17 4 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
