@@ -1,13 +1,13 @@
 import { MetadataRoute } from "next";
 import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { getPublishedCalculatorSlugsFresh } from "@/src/lib/calculators/repository";
+import { getPublishedCalculatorSlugs } from "@/src/lib/calculators/repository";
 import { categories } from "@/src/data/categories/Category";
-import { getPublishedBlogSummariesFresh } from "@/src/lib/blogs/repository";
+import { getPublishedBlogSummaries } from "@/src/lib/blogs/repository";
 import { STAMP_DUTY_STATES } from "@/src/data/states/stamp-duty-states";
 import { ROAD_TAX_STATES } from "@/src/data/states/road-tax-states";
 import { siteConfig } from "@/src/config/site";
-import { getPublishedSitePageSlugsFresh } from "@/src/lib/site-pages/repository";
+import { getPublishedSitePageSlugs } from "@/src/lib/site-pages/repository";
 
 const APP_DIRECTORY = join(process.cwd(), "src", "app");
 
@@ -38,18 +38,17 @@ function getStaticAppRoutes(directory = APP_DIRECTORY): string[] {
   });
 }
 
-// CMS publishing changes the database without rebuilding the website. Generate
-// the sitemap from current published records on each request so new and deleted
-// pages do not depend on a cached deployment artifact.
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// The sitemap is cached at the edge. CMS publishing invalidates this route, so
+// additions and deletions appear promptly without making every crawler request
+// invoke a Vercel function.
+export const revalidate = 86400;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = siteConfig.url;
   const [blogs, calculators, publishedSitePages] = await Promise.all([
-    getPublishedBlogSummariesFresh(),
-    getPublishedCalculatorSlugsFresh(),
-    getPublishedSitePageSlugsFresh(),
+    getPublishedBlogSummaries(),
+    getPublishedCalculatorSlugs(),
+    getPublishedSitePageSlugs(),
   ]);
 
   const calculatorUrls = calculators.map((slug) => ({

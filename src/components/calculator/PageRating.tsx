@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Props = {
   pagePath: string;
@@ -16,6 +16,23 @@ export default function PageRating({ pagePath, initialAverage, initialCount, cla
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    fetch(`/api/page-ratings?path=${encodeURIComponent(pagePath)}`)
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (!active || !data?.summary) return;
+        setAverage(data.summary.average ?? null);
+        setCount(Number(data.summary.count ?? 0));
+      })
+      .catch(() => {
+        // The server-rendered value remains visible if the optional refresh fails.
+      });
+
+    return () => { active = false; };
+  }, [pagePath]);
 
   async function saveRating() {
     if (!selected || saving) return;
@@ -37,7 +54,7 @@ export default function PageRating({ pagePath, initialAverage, initialCount, cla
     <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
       <div className="flex items-baseline gap-2"><strong className="text-3xl text-amber-500">{shownAverage}</strong><span className="text-sm font-semibold text-slate-500">/ 5</span></div>
       <div className="mt-2 flex gap-1" aria-label={average === null ? "No ratings yet" : `${average} out of 5 from ${count} ratings`}>{[1, 2, 3, 4, 5].map((star) => <span key={star} className={average !== null && star <= Math.round(average) ? "text-lg text-amber-400" : "text-lg text-slate-300"} aria-hidden>★</span>)}</div>
-      <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{count ? `Based on ${count} rating${count === 1 ? "" : "s"}.` : "Be the first to rate this page."}</p>
+      <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{count ? `Average from all visitors: ${count} rating${count === 1 ? "" : "s"}.` : "Be the first to rate this page."}</p>
     </div>
     <div className="mt-4"><p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Your rating</p><div className="mt-2 flex gap-1" role="radiogroup" aria-label="Choose a rating from 1 to 5">{[1, 2, 3, 4, 5].map((star) => <button key={star} type="button" role="radio" aria-checked={selected === star} aria-label={`${star} star${star === 1 ? "" : "s"}`} onClick={() => setSelected(star)} className={`rounded-md px-1 text-2xl transition focus:outline-none focus:ring-2 focus:ring-amber-400 ${selected !== null && star <= selected ? "text-amber-400" : "text-slate-300 hover:text-amber-300"}`}>★</button>)}</div></div>
     {!submitted && <button type="button" onClick={saveRating} disabled={!selected || saving} className="mt-4 w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50">{saving ? "Saving…" : "Save rating"}</button>}

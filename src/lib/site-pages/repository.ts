@@ -87,3 +87,13 @@ export async function getPublishedSitePageSlugsFresh(): Promise<string[]> {
   );
   return result.rows.map((row) => requiredText(row.slug, "slug"));
 }
+
+const getPublishedSitePageSlugsCached = unstable_cache(
+  getPublishedSitePageSlugsFresh,
+  ["published-site-page-slugs"],
+  { revalidate: false, tags: ["site-pages"] },
+);
+
+export function getPublishedSitePageSlugs(): Promise<string[]> {
+  return getPublishedSitePageSlugsCached();
+}

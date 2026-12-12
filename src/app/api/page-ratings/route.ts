@@ -22,7 +22,10 @@ function readPath(value: unknown) { return typeof value === "string" && validPat
 export async function GET(request: NextRequest) {
   const path = readPath(request.nextUrl.searchParams.get("path"));
   if (!path) return NextResponse.json({ error: "Invalid page." }, { status: 400 });
-  return NextResponse.json({ summary: await getPageRatingSummary(path) }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(
+    { summary: await getPageRatingSummary(path) },
+    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" } },
+  );
 }
 
 export async function POST(request: NextRequest) {

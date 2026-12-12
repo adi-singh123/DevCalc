@@ -1,10 +1,9 @@
-import { getPublishedBlogSummariesFresh } from "@/src/lib/blogs/repository";
+import { getPublishedBlogSummaries } from "@/src/lib/blogs/repository";
 import { siteConfig } from "@/src/config/site";
 
-// The publishing workflow writes directly to Turso, so always build the feed
-// from the current database state instead of an old deployment artifact.
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// CMS publishing invalidates this route, so the feed can stay edge-cached
+// between updates instead of running a database query for every feed reader.
+export const revalidate = 86400;
 
 function escapeXml(value: string): string {
   return value
@@ -34,7 +33,7 @@ function toRfc822Date(value: string): string {
 
 export async function GET() {
   const feedUrl = `${siteConfig.url}/rss.xml`;
-  const blogs = await getPublishedBlogSummariesFresh();
+  const blogs = await getPublishedBlogSummaries();
   const sortedBlogs = [...blogs]
     .sort(
       (left, right) =>
@@ -76,7 +75,7 @@ export async function GET() {
   return new Response(xml, {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
-      "Cache-Control": "no-store, max-age=0",
+      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
     },
   });
 }

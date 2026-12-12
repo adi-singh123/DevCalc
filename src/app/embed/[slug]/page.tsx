@@ -2,14 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CalculatorRenderer from "@/src/components/calculator/CalculatorRenderer";
-import { getCalculatorBySlug } from "@/src/lib/calculators/repository";
+import { getCalculatorBySlug, getPublishedCalculatorSlugs } from "@/src/lib/calculators/repository";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: true, googleBot: { index: false, follow: true } },
 };
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = false;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  const slugs = await getPublishedCalculatorSlugs();
+  return slugs.map((slug) => ({ slug }));
+}
 
 export default async function EmbeddedCalculatorPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
