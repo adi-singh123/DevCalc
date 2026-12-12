@@ -13,6 +13,10 @@ const MAX_WORDS = 3_500;
 const MIN_SECTIONS = 6;
 const MAX_SECTIONS = 12;
 const dryRun = process.argv.includes("--dry-run");
+// Automated drafts must stay away from topics where a reader could rely on
+// unverified health, financial, vehicle or construction guidance. Those need
+// editorial research and primary sources before publication.
+const RESEARCH_REQUIRED_CATEGORIES = new Set(["finance", "health", "vehicle", "construction"]);
 
 function requiredEnv(name) {
   const value = process.env[name]?.trim();
@@ -105,13 +109,60 @@ function fitArticleDescription(value, topicTitle) {
   return safeText(description, "Article description", 80, 280);
 }
 
+function deterministicOption(seed, options) {
+  const index = createHash("sha256").update(seed).digest().readUInt32BE(0) % options.length;
+  return options[index];
+}
+
+function guideMetadata(calculator) {
+  const name = cleanText(calculator.name);
+  return deterministicOption(calculator.slug, [
+    {
+      title: `How to Use a ${name}: Inputs, Method and Limits`,
+      description: `Understand what a ${name} measures, which inputs affect the result, how the method works and where its limits matter before using your own figures.`,
+    },
+    {
+      title: `Understanding ${name}: Results, Assumptions and Common Errors`,
+      description: `A practical guide to reading a ${name} result, checking its assumptions, using realistic inputs and avoiding common calculation mistakes.`,
+    },
+    {
+      title: `A Practical ${name} Walkthrough: Inputs and Result Interpretation`,
+      description: `Learn the inputs behind a ${name}, follow an illustrative method and understand what the result can and cannot tell you.`,
+    },
+    {
+      title: `Before You Use a ${name}: What the Result Really Means`,
+      description: `See what a ${name} is designed to estimate, the information it needs, practical checks to make and limits to keep in mind.`,
+    },
+  ]);
+}
+
+function comparisonMetadata(calculator, partner) {
+  const left = cleanText(calculator.name);
+  const right = cleanText(partner.name);
+  return deterministicOption(`${calculator.slug}:${partner.slug}`, [
+    {
+      title: `${left} and ${right}: Inputs, Outputs and When Each Helps`,
+      description: `Compare the purpose, inputs, outputs and limitations of ${left} and ${right} so you can choose the calculation that matches your question.`,
+    },
+    {
+      title: `${left} vs ${right}: A Practical Difference Guide`,
+      description: `Understand how ${left} and ${right} differ, see illustrative uses for each and learn when neither result should be treated as a final decision.`,
+    },
+  ]);
+}
+
 function normaliseBodyHtml(value, { requireHeading = true } = {}) {
   const source = String(value ?? "").trim();
   if (!source || source.length > 200_000) throw new Error("Article body is not a usable length.");
-  const allowed = new Set(["h2", "h3", "p", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "strong", "b", "em", "i", "br"]);
-  const html = source.replace(/<\s*(\/?)\s*([a-z0-9]+)(?:\s[^>]*)?>/gi, (_whole, closing, tag) => {
+  const allowed = new Set(["h2", "h3", "p", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "strong", "b", "em", "i", "br", "a"]);
+  const html = source.replace(/<\s*(\/?)\s*([a-z0-9]+)([^>]*)>/gi, (_whole, closing, tag, attributes) => {
     const name = String(tag).toLowerCase();
-    return allowed.has(name) ? `<${closing ? "/" : ""}${name}>` : "";
+    if (!allowed.has(name)) return "";
+    if (name !== "a" || closing) return `<${closing ? "/" : ""}${name}>`;
+    // Keep only first-party calculator links generated below. All other
+    // attributes and external URLs are discarded.
+    const href = /\bhref\s*=\s*["'](\/[a-z0-9]+(?:-[a-z0-9]+)*)["']/i.exec(String(attributes))?.[1];
+    return href ? `<a href="${href}">` : "<a>";
   });
   if ((requireHeading && !/<h2>/i.test(html)) || !html.replace(/<[^>]+>/g, "").trim()) {
     throw new Error("Article body needs readable sections.");
@@ -154,6 +205,15 @@ function validateEditorialQuality(draft, richBody, headings) {
   const genericPhrases = ["no sign-up", "instant calculation", "best calculator", "formula explained", "verified standard"];
   if (genericPhrases.some((phrase) => body.includes(phrase))) {
     throw new Error("Article contains generic calculator boilerplate instead of reader-first guidance.");
+  }
+  if (/formula, example and how to use it|which calculation should you use\?/i.test(draft.title)) {
+    throw new Error("Article title repeats an old automation template.");
+  }
+  if (/explained with the inputs, calculation method, practical examples/i.test(draft.description)) {
+    throw new Error("Article description repeats an old automation template.");
+  }
+  if (draft.sources.some((source) => source.publisher === "DevCalc")) {
+    throw new Error("Internal calculator links belong in related tools, not the Sources section.");
   }
 
   const paragraphCount = (richBody.match(/<p>/gi) ?? []).length;
@@ -264,23 +324,26 @@ async function generateFeaturedImage(topic) {
 }
 
 function candidateFor(calculator, calculators, existing) {
+  if (RESEARCH_REQUIRED_CATEGORIES.has(String(calculator.category).toLowerCase())) return [];
   const linkedSlugs = asArray(calculator.compare_with_json).filter((slug) => typeof slug === "string");
   const partner = linkedSlugs
     .map((slug) => calculators.find((item) => item.slug === slug))
-    .find(Boolean);
-  const guideSlug = slugify(`${calculator.slug}-formula-example-guide`);
+    .find((item) => item && !RESEARCH_REQUIRED_CATEGORIES.has(String(item.category).toLowerCase()));
+  const guideSlug = slugify(`${calculator.slug}-practical-guide`);
   const comparisonSlug = partner ? slugify(`${calculator.slug}-vs-${partner.slug}`) : "";
+  const guide = guideMetadata(calculator);
+  const comparison = partner ? comparisonMetadata(calculator, partner) : null;
   const options = [
     !existing.has(guideSlug) && {
       kind: "guide",
       slug: guideSlug,
-      title: `${calculator.name}: Formula, Example and How to Use It`,
+      ...guide,
       calculators: [calculator],
     },
     partner && !existing.has(comparisonSlug) && {
       kind: "comparison",
       slug: comparisonSlug,
-      title: `${calculator.name} vs ${partner.name}: Which Calculation Should You Use?`,
+      ...comparison,
       calculators: [calculator, partner],
     },
   ].filter(Boolean);
@@ -307,6 +370,14 @@ function calculatorFacts(calculator) {
   };
 }
 
+function internalToolLinksHtml(topic) {
+  const links = topic.calculators
+    .map((calculator) => `<a href="/${calculator.slug}">${cleanText(calculator.name)}</a>`)
+    .join(topic.calculators.length === 2 ? " and " : ", ");
+  const label = topic.calculators.length === 1 ? "this related calculator" : "these related calculators";
+  return `<p><strong>Try it with your own inputs:</strong> Open ${label}, ${links}, to check a scenario with your own numbers. The worked values in this guide are illustrative only.</p>`;
+}
+
 async function buildDraft(provider, topic) {
   const facts = topic.calculators.map(calculatorFacts);
   const brief = topic.kind === "comparison"
@@ -315,7 +386,7 @@ async function buildDraft(provider, topic) {
   const requiredStructure = topic.kind === "comparison"
     ? `Use these H2 sections in this order: What Each Calculator Means; Side-by-Side Comparison; How Their Methods Differ; Illustrative Examples; Key Differences That Matter; When to Use Each Calculator; Limits and Careful Use. The side-by-side comparison must contain exactly one HTML table with a header and at least these rows: purpose, primary inputs, calculation method, output, and best use case. Give a short illustrative example for both calculators, clearly labelled as illustrative.`
     : `Use these H2 sections in this order: What This Calculator Explains; Inputs You Need; Formula or Calculation Method; Worked Example; How to Interpret the Result; Common Mistakes and Practical Limits. Explain every formula symbol or calculation step using only the supplied facts. Label all example values as illustrative; never present them as official rates, thresholds, rules, or personalised advice.`;
-  const bodyHtml = normaliseBodyHtml(await chat(provider, [
+  const generatedBody = await chat(provider, [
     {
       role: "system",
       content: "You are DevCalc's cautious calculator editor. Return valid JSON only. Write original, clear, reader-first content. You must never invent figures, laws, rates, accuracy claims, citations, search demand, or company news. Use only the supplied calculator facts. Do not repeat the same idea in multiple sections. Do not use sales language, keyword stuffing, or claims of being best/official/verified. For health, finance, tax or legal tools, include a plain limitation that results are estimates or planning aids and official/professional guidance applies where needed.",
@@ -324,14 +395,15 @@ async function buildDraft(provider, topic) {
       role: "user",
       content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nQuality structure: ${requiredStructure}\n\nReturn only the article HTML, with no markdown fences, commentary or JSON. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags. Write 6-12 H2 sections and ${MIN_WORDS}-${MAX_WORDS} useful words, but never pad with generic filler. Every paragraph must help a reader understand the calculator or decide how to use it. Do not include an FAQ section. Do not include links, images, attributes, markdown, sources, external rates, claims or invented facts. Never use generic sales phrases such as instant calculation, no sign-up, best calculator, formula explained, or verified standard.`,
     },
-  ], 3_500, false));
+  ], 3_500, false);
+  const bodyHtml = normaliseBodyHtml(`${generatedBody}${internalToolLinksHtml(topic)}`);
 
   return {
     slug: topic.slug,
     title: topic.title,
     seoTitle: fitSeoTitle(topic.title, topic.title),
-    seoDescription: fitSeoDescription("", "", topic.title),
-    description: fitArticleDescription("", topic.title),
+    seoDescription: fitSeoDescription(topic.description, "", topic.title),
+    description: fitArticleDescription(topic.description, topic.title),
     category: topic.calculators[0].category,
     author: "DevCalc Editorial Desk",
     publishedDate: todayInIndia(),
@@ -341,11 +413,10 @@ async function buildDraft(provider, topic) {
     keywords: [...new Set([...topic.calculators.map((calculator) => calculator.name), topic.calculators[0].category, `${topic.calculators[0].category} calculator`, "calculator guide", "calculation example"].map(cleanText).filter(Boolean))].slice(0, 8),
     lastVerified: todayInIndia(),
     effectiveDate: "",
-    sources: topic.calculators.map((calculator) => ({
-      title: `${calculator.name} on DevCalc`,
-      url: `https://www.devcalc.in/${calculator.slug}`,
-      publisher: "DevCalc",
-    })),
+    // Related calculators are rendered as internal tools. They are not
+    // evidence sources, so leave this empty until an editor adds a verified
+    // primary source in the CMS.
+    sources: [],
     kind: topic.kind,
     relatedCalculatorSlugs: topic.calculators.map((calculator) => calculator.slug),
     content: [{ heading: "", paragraphs: [], bodyHtml }],
