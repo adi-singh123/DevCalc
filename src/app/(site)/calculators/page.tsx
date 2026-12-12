@@ -4,6 +4,7 @@ import CalculatorCard from "@/src/components/calculator/CalculatorCard";
 import { getCalculatorPage, getPopularCalculators } from "@/src/lib/calculators/repository";
 import { siteConfig } from "@/src/config/site";
 import StaticPageSeo from "@/src/components/seo/StaticPageSeo";
+import { getPublishedSitePage } from "@/src/lib/site-pages/repository";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -12,15 +13,19 @@ type Props = { searchParams: Promise<{ page?: string; q?: string }> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const params = await searchParams;
+  const cmsPage = await getPublishedSitePage("calculators");
   const page = Math.max(Number.parseInt(params.page ?? "1", 10) || 1, 1);
   const query = params.q?.trim() ?? "";
   const canonical = page > 1 ? `${siteConfig.url}/calculators?page=${page}` : `${siteConfig.url}/calculators`;
+  const defaultTitle = cmsPage?.seoTitle ?? "All Free Online Calculators | DevCalc";
+  const defaultDescription = cmsPage?.seoDescription ?? "Browse free online calculators for finance, health, education, utility, math, and everyday calculations. Fast, accurate, mobile-friendly, and easy to use.";
   return {
-    title: query ? `Search Calculators for ${query}` : `All Calculators${page > 1 ? ` - Page ${page}` : ""}`,
+    title: query ? `Search Calculators for ${query}` : `${defaultTitle}${page > 1 ? ` - Page ${page}` : ""}`,
     authors: [{ name: "Aditya Singh" }],
     publisher: "DevCalc",
     alternates: { canonical },
-    description: "Browse free online calculators for finance, health, education, utility, math, and everyday calculations. Fast, accurate, mobile-friendly, and easy to use.",
+    description: defaultDescription,
+    keywords: cmsPage?.keywords,
     robots: query ? { index: false, follow: true } : { index: true, follow: true },
   };
 }

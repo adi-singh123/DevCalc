@@ -5,13 +5,22 @@ import BlogCard from "@/src/components/blog/BlogCard";
 import Breadcrumb from "@/src/components/seo/Breadcrumb";
 import BreadcrumbSchema from "@/src/components/seo/BreadcrumbSchema";
 import { getPublishedBlogSummaries } from "@/src/lib/blogs/repository";
+import { getPublishedSitePage } from "@/src/lib/site-pages/repository";
 import { formatBlogDate } from "@/src/utils/formatBlogDate";
 
-export const metadata: Metadata = {
-  title: "DevCalc Blog: Calculators, Finance, Health and Government Guides",
-  description: "Read practical DevCalc guides about calculators, finance, health, education, vehicles, utility tools and verified Indian government updates.",
-  alternates: { canonical: "https://www.devcalc.in/blog" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPublishedSitePage("blog");
+  const title = page?.seoTitle ?? "DevCalc Blog: Calculators, Finance, Health and Government Guides";
+  const description = page?.seoDescription ?? "Read practical DevCalc guides about calculators, finance, health, education, vehicles, utility tools and verified Indian government updates.";
+
+  return {
+    title,
+    description,
+    keywords: page?.keywords,
+    alternates: { canonical: "https://www.devcalc.in/blog" },
+    openGraph: { title, description, url: "https://www.devcalc.in/blog", type: "website", siteName: "DevCalc" },
+  };
+}
 
 export const revalidate = false;
 

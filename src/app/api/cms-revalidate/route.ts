@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     revalidatePath(`/${slug}`);
     revalidatePath("/calculators");
   } else {
-    if (!["about", "privacy-policy", "terms"].includes(slug)) return Response.json({ error: "Page is not managed by the CMS" }, { status: 400 });
+    if (!["about", "privacy-policy", "terms", "blog", "calculators"].includes(slug)) return Response.json({ error: "Page is not managed by the CMS" }, { status: 400 });
     revalidateTag("site-pages", { expire: 0 });
     revalidateTag(`site-page:${slug}`, { expire: 0 });
     revalidatePath(`/${slug}`);
