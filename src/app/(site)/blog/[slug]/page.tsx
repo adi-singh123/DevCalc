@@ -11,8 +11,10 @@ import type { CalculatorDirectoryItem } from "@/src/types/calculator";
 import BreadcrumbSchema from "@/src/components/seo/BreadcrumbSchema";
 import Breadcrumb from "@/src/components/seo/Breadcrumb";
 import AuthorBio from "@/src/components/common/AuthorBio";
+import PageRating from "@/src/components/calculator/PageRating";
 import { getCategorySlug } from "@/src/data/categories/Category";
 import { formatBlogDate } from "@/src/utils/formatBlogDate";
+import { getPageRatingSummary } from "@/src/lib/pages/ratings";
 
 type Props = {
   params: Promise<{
@@ -71,10 +73,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BlogDetailsPage({ params }: Props) {
   const { slug } = await params;
 
-  const [blog, blogs, calculators] = await Promise.all([
+  const [blog, blogs, calculators, ratingSummary] = await Promise.all([
     getPublishedBlogBySlug(slug),
     getPublishedBlogSummaries(),
     getCalculatorDirectory(),
+    getPageRatingSummary(`/blog/${slug}`),
   ]);
 
   if (!blog) {
@@ -477,6 +480,11 @@ export default async function BlogDetailsPage({ params }: Props) {
             </section>
 
             <AuthorBio updated={blog.publishedDate} />
+            <PageRating
+              pagePath={`/blog/${blog.slug}`}
+              initialAverage={ratingSummary.average}
+              initialCount={ratingSummary.count}
+            />
           </article>
 
           {/* Sidebar */}

@@ -21,6 +21,8 @@ import EmbedCalculatorSection from "@/src/components/calculator/EmbedCalculatorS
 import LatestArticlesForCalculator from "@/src/components/blog/LatestArticlesForCalculator";
 import CalculatorPageHero from "@/src/components/calculator/CalculatorPageHero";
 import ElectriViewCalculatorBanner from "@/src/components/ads/ElectriViewCalculatorBanner";
+import PageRating from "@/src/components/calculator/PageRating";
+import { getPageRatingSummary } from "@/src/lib/pages/ratings";
 
 // Calculator content is database-backed and rendered on every request so
 // updates are reflected without a deployment and remain present in page HTML.
@@ -88,6 +90,8 @@ export default async function CalculatorPage({ params }: Props) {
     notFound();
   }
 
+  const ratingSummary = await getPageRatingSummary(`/${calculator.slug}`);
+
   const hasCuratedComparisons = Boolean(calculator.compareWith?.length);
   const showEditorialAccountability = ["Finance", "Health", "Construction", "Vehicle"].includes(calculator.category);
 
@@ -139,6 +143,14 @@ export default async function CalculatorPage({ params }: Props) {
         <div className="min-w-0">
           <div className="calculator-shell w-full min-w-0 overflow-x-hidden">
             <CalculatorRenderer slug={calculator.slug} />
+          </div>
+
+          <div className="lg:hidden">
+            <PageRating
+              pagePath={`/${calculator.slug}`}
+              initialAverage={ratingSummary.average}
+              initialCount={ratingSummary.count}
+            />
           </div>
 
           {calculator.benchmarkContext && (
@@ -235,6 +247,12 @@ export default async function CalculatorPage({ params }: Props) {
 
         <aside className="hidden lg:block">
           <div className="space-y-6">
+            <PageRating
+              pagePath={`/${calculator.slug}`}
+              initialAverage={ratingSummary.average}
+              initialCount={ratingSummary.count}
+              className="mt-0"
+            />
             <CalculatorListByCategory
               title={`More ${calculator.category} Calculators`}
               category={calculator.category}

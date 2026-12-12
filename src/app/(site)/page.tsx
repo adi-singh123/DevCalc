@@ -3,7 +3,7 @@ import Hero from "@/src/components/home/Hero";
 import Features from "@/src/components/home/Features";
 import PopularCalculators from "@/src/components/home/PopularCalculators";
 import CalculatorCategories from "@/src/components/home/Categories";
-import ServicesAndFeaturedSection from "@/src/components/home/ServicesAndFeaturedSection";
+import LatestCalculatorGuides from "@/src/components/home/LatestCalculatorGuides";
 import Container from "@/src/components/layout/Container";
 import WebsiteSchema from "@/src/components/seo/WebsiteSchema";
 
@@ -22,12 +22,21 @@ export const metadata: Metadata = {
     siteName: "DevCalc",
     locale: "en_IN",
     type: "website",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "DevCalc — Free online calculators for everyday decisions",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "DevCalc — Free Online Calculators for Finance, Health & More",
     description:
       "100+ free calculators for EMI, BMI, mileage, GPA, and tax — with an AI assistant to help you find the right one.",
+    images: ["/opengraph-image"],
   },
 };
 
@@ -44,7 +53,7 @@ export default function HomePage() {
 
         <Features />
 
-        <ServicesAndFeaturedSection />
+        <LatestCalculatorGuides />
         <section className="py-5">
           <Container>
             <PopularCalculators />
