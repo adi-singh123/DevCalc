@@ -323,6 +323,10 @@ async function generateFeaturedImage(topic) {
   return { id: randomBytes(16).toString("hex"), bytes };
 }
 
+function pairKey(slugs) {
+  return [...slugs].sort().join("::");
+}
+
 function candidateFor(calculator, calculators, existing) {
   if (RESEARCH_REQUIRED_CATEGORIES.has(String(calculator.category).toLowerCase())) return [];
   const linkedSlugs = asArray(calculator.compare_with_json).filter((slug) => typeof slug === "string");
@@ -333,14 +337,17 @@ function candidateFor(calculator, calculators, existing) {
   const comparisonSlug = partner ? slugify(`${calculator.slug}-vs-${partner.slug}`) : "";
   const guide = guideMetadata(calculator);
   const comparison = partner ? comparisonMetadata(calculator, partner) : null;
+  const alreadyHasGuide = existing.calculatorGuides.has(String(calculator.slug));
+  const comparisonKey = partner ? pairKey([String(calculator.slug), String(partner.slug)]) : "";
+  const alreadyHasComparison = comparisonKey && existing.comparisons.has(comparisonKey);
   const options = [
-    !existing.has(guideSlug) && {
+    !alreadyHasGuide && !existing.slugs.has(guideSlug) && {
       kind: "guide",
       slug: guideSlug,
       ...guide,
       calculators: [calculator],
     },
-    partner && !existing.has(comparisonSlug) && {
+    partner && !alreadyHasComparison && !existing.slugs.has(comparisonSlug) && {
       kind: "comparison",
       slug: comparisonSlug,
       ...comparison,
@@ -465,11 +472,20 @@ async function main() {
   try {
     const [calculatorResult, blogResult] = await Promise.all([
       database.execute(`SELECT slug, name, description, category, compare_with_json, formula_json, faqs_json FROM calculators WHERE status = 'published' ORDER BY is_popular DESC, sort_order, name`),
-      database.execute("SELECT slug FROM blog_posts WHERE status IN ('draft', 'published')"),
+      database.execute("SELECT slug, related_calculator_slugs_json FROM blog_posts WHERE status IN ('draft', 'published')"),
     ]);
     const calculators = calculatorResult.rows.map((row) => ({ ...row }));
-    const existingSlugs = new Set(blogResult.rows.map((row) => String(row.slug)));
-    const topic = selectTopic(calculators, existingSlugs);
+    const existing = {
+      slugs: new Set(blogResult.rows.map((row) => String(row.slug))),
+      calculatorGuides: new Set(),
+      comparisons: new Set(),
+    };
+    for (const row of blogResult.rows) {
+      const related = asArray(row.related_calculator_slugs_json).filter((slug) => typeof slug === "string");
+      if (related.length === 1) existing.calculatorGuides.add(related[0]);
+      if (related.length > 1) existing.comparisons.add(pairKey(related));
+    }
+    const topic = selectTopic(calculators, existing);
     console.log(`Selected calculator-only ${topic.kind} topic: ${topic.title}`);
     console.log(`Related calculators: ${topic.calculators.map((calculator) => calculator.slug).join(", ")}`);
     if (dryRun) return;
@@ -479,7 +495,7 @@ async function main() {
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       try {
         const draft = await completeArticleLength(provider, await buildDraft(provider, topic), topic);
-        validateDraft(draft, existingSlugs);
+        validateDraft(draft, existing.slugs);
         draft.readingTime = `${Math.max(1, Math.ceil(wordCount(draft) / 220))} min read`;
         const featuredImage = await generateFeaturedImage(topic);
         draft.image = `/cms-image/${featuredImage.id}`;
