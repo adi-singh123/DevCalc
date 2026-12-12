@@ -92,13 +92,17 @@ export default async function BlogDetailsPage({ params }: Props) {
     id: section.heading.toLowerCase().replace(/\s+/g, "-"),
   }));
 
+  const currentCalculatorSlugs = new Set(blog.relatedCalculatorSlugs ?? []);
+  const calculatorLinkedBlogs = blogs.filter((item) =>
+    item.slug !== blog.slug &&
+    (item.relatedCalculatorSlugs ?? []).some((calculatorSlug) => currentCalculatorSlugs.has(calculatorSlug)),
+  );
   const sameCategoryBlogs = blogs.filter(
     (item) => item.slug !== blog.slug && item.category === blog.category,
   );
-  const fallbackBlogs = blogs.filter(
-    (item) => item.slug !== blog.slug && item.category !== blog.category,
-  );
-  const relatedBlogs = [...sameCategoryBlogs, ...fallbackBlogs].slice(0, 4);
+  const relatedBlogs = [...calculatorLinkedBlogs, ...sameCategoryBlogs]
+    .filter((item, index, items) => items.findIndex((candidate) => candidate.slug === item.slug) === index)
+    .slice(0, 4);
 
   const selectedCalculators = (blog.relatedCalculatorSlugs ?? [])
     .map((calculatorSlug) =>
@@ -455,7 +459,7 @@ export default async function BlogDetailsPage({ params }: Props) {
             )}
 
             {/* Related Blogs */}
-            <section className="mt-16">
+            {relatedBlogs.length > 0 && <section className="mt-16">
               <h2 className="mb-6 font-serif text-3xl font-semibold text-[#26364a] dark:text-white">
                 Related Articles
               </h2>
@@ -477,7 +481,7 @@ export default async function BlogDetailsPage({ params }: Props) {
                   </Link>
                 ))}
               </div>
-            </section>
+            </section>}
 
             <AuthorBio updated={blog.publishedDate} />
             <PageRating
@@ -490,7 +494,7 @@ export default async function BlogDetailsPage({ params }: Props) {
           {/* Sidebar */}
           <aside>
             <div className="sticky top-24 space-y-6">
-              <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+              {relatedBlogs.length > 0 && <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                 <div className="border-b border-stone-200 bg-[#faf7f0] p-4 font-serif text-lg font-semibold text-[#26364a] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                   Related Articles
                 </div>
@@ -506,7 +510,7 @@ export default async function BlogDetailsPage({ params }: Props) {
                     </Link>
                   ))}
                 </div>
-              </div>
+              </div>}
 
               <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                 <div className="border-b border-stone-200 bg-[#faf7f0] p-4 font-serif text-lg font-semibold text-[#26364a] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
