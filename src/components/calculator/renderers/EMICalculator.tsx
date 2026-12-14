@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import ResultsSection from "../ResultsSection";
-import EmiAssistanceLeadForm from "../EmiAssistanceLeadForm";
 
 type Mode = "emi" | "home-loan";
 const rupees = (amount: number) => `₹${Math.round(amount).toLocaleString("en-IN")}`;
@@ -15,7 +14,6 @@ export default function EMICalculator() {
   const [interestRate, setInterestRate] = useState("");
   const [tenure, setTenure] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [leadFormOpen, setLeadFormOpen] = useState(false);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("tab") !== "home-loan") return;
@@ -46,17 +44,11 @@ export default function EMICalculator() {
     { label: "Total Repayment", value: rupees(data.totalPayment) },
   ] : [];
 
-  const switchMode = (next: Mode) => { setMode(next); setSubmitted(false); setLeadFormOpen(false); };
-  const reset = () => { setLoanAmount(""); setPropertyPrice(""); setDownPayment(""); setInterestRate(""); setTenure(""); setSubmitted(false); setLeadFormOpen(false); };
+  const switchMode = (next: Mode) => { setMode(next); setSubmitted(false); };
+  const reset = () => { setLoanAmount(""); setPropertyPrice(""); setDownPayment(""); setInterestRate(""); setTenure(""); setSubmitted(false); };
   const invalidHomeLoan = mode === "home-loan" && submitted && !data;
   const calculate = () => {
     setSubmitted(true);
-    if (mode !== "home-loan") return;
-    const property = Number(propertyPrice);
-    const down = Number(downPayment || 0);
-    const rate = Number(interestRate);
-    const years = Number(tenure);
-    setLeadFormOpen(Boolean(property > 0 && down >= 0 && down < property && rate > 0 && years > 0));
   };
 
   return <div id="calculator" className="calculator-panel mt-8 rounded-3xl border bg-white p-6 shadow-sm">
@@ -78,7 +70,5 @@ export default function EMICalculator() {
     <div className="mt-6 flex flex-wrap gap-3"><button type="button" onClick={calculate} className="cursor-pointer rounded-xl bg-black px-6 py-3 text-white transition hover:bg-slate-800">Calculate {mode === "home-loan" ? "Home Loan EMI" : "EMI"}</button><button type="button" onClick={reset} className="cursor-pointer rounded-xl border px-6 py-3 transition hover:bg-gray-100">Reset</button></div>
     {invalidHomeLoan && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700" role="alert">Enter a property price and a down payment lower than that price.</p>}
     {data && <><div className="mt-8 rounded-2xl border bg-green-50 p-6 text-center"><h3 className="text-xl font-semibold">{mode === "home-loan" ? "Home Loan Summary" : "EMI Summary"}</h3><p className="mt-3 text-slate-700">Monthly EMI: <strong>{rupees(data.emi)}</strong></p><p className="mt-2 text-slate-600">Total interest: {rupees(data.totalInterest)}</p></div><ResultsSection title={mode === "home-loan" ? "Home Loan EMI Results" : "EMI Results"} results={results} calculatorName={mode === "home-loan" ? "Home Loan EMI Results" : "EMI Results"} /></>}
-    {mode === "home-loan" && data && <section className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5"><h3 className="text-lg font-semibold text-slate-900">Need help with a home loan?</h3><p className="mt-2 text-sm leading-6 text-slate-600">Send this estimate to the DevCalc assistance team and request a call. This is an enquiry only, not a loan offer or approval.</p><button type="button" onClick={() => setLeadFormOpen(true)} className="mt-4 rounded-xl bg-slate-900 px-5 py-3 font-semibold text-white transition hover:bg-slate-700">Request home-loan assistance</button></section>}
-    {mode === "home-loan" && data && <EmiAssistanceLeadForm open={leadFormOpen} onClose={() => setLeadFormOpen(false)} snapshot={{ loanAmount: data.principal, annualInterestRate: data.annualRate, tenureYears: data.years, estimatedEmi: data.emi }} />}
   </div>;
 }

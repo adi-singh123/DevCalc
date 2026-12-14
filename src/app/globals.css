@@ -130,6 +130,18 @@ body {
   min-width: 0;
 }
 
+/* Keep inline CMS images useful without allowing a portrait upload to dominate
+   an entire article on a phone or desktop screen. */
+.blog-rich-content img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 420px;
+  margin-right: auto;
+  margin-left: auto;
+  object-fit: contain;
+}
+
 .blog-rich-content table {
   width: 100%;
   min-width: 640px;
@@ -169,6 +181,21 @@ body {
   .blog-rich-content {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .blog-rich-content table {
+    margin: 1.25rem 0;
+    font-size: 0.875rem;
+  }
+
+  .blog-rich-content th,
+  .blog-rich-content td {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .blog-rich-content img {
+    max-height: 260px;
   }
 }
 

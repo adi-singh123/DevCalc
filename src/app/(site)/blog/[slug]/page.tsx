@@ -200,23 +200,23 @@ export default async function BlogDetailsPage({ params }: Props) {
         }}
       />}
 
-      <main className="mx-auto max-w-7xl px-4 py-10">
-        <div className="grid gap-10 lg:grid-cols-4">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="grid gap-8 lg:grid-cols-4 lg:gap-10">
           {/* Main Content */}
-          <article className="lg:col-span-3">
+          <article className="min-w-0 lg:col-span-3">
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500 dark:text-slate-400">
               {blog.category}
             </span>
 
-            <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-[#26364a] md:text-5xl dark:text-white">
+            <h1 className="mt-3 break-words font-serif text-3xl font-semibold leading-tight tracking-tight text-[#26364a] sm:text-4xl md:text-5xl dark:text-white">
               {blog.title}
             </h1>
 
-            <p className="mt-5 text-xl leading-8 text-stone-600 dark:text-slate-300">
+            <p className="mt-5 text-base leading-7 text-stone-600 sm:text-xl sm:leading-8 dark:text-slate-300">
               {blog.description}
             </p>
 
-            <div className="mt-6 rounded-xl border border-stone-200 bg-[#faf7f0] px-5 py-4 text-sm text-stone-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <div className="mt-6 rounded-xl border border-stone-200 bg-[#faf7f0] px-4 py-4 text-sm text-stone-600 sm:px-5 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <span>By {blog.author}</span>
                 <time dateTime={blog.publishedDate} className="font-semibold text-[#26364a] dark:text-white">
@@ -232,14 +232,15 @@ export default async function BlogDetailsPage({ params }: Props) {
             </div>
 
             {blog.image && (
-              <figure className="mt-8 overflow-hidden rounded-2xl border border-stone-200 bg-[#faf7f0] dark:border-slate-700 dark:bg-slate-900">
+              <figure className="mx-auto mt-8 max-w-4xl overflow-hidden rounded-xl border border-stone-200 bg-[#faf7f0] sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900">
                 <Image
                   src={blog.image}
                   alt={blog.imageAlt ?? blog.title}
                   width={1200}
                   height={630}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1280px) 75vw, 896px"
                   priority
-                  className="h-auto w-full object-cover"
+                  className="h-[200px] w-full object-cover sm:h-[300px] md:h-[360px]"
                 />
               </figure>
             )}
@@ -251,8 +252,8 @@ export default async function BlogDetailsPage({ params }: Props) {
             )}
 
             {/* TOC */}
-            {tocItems.length > 0 && <section className="mt-10 rounded-2xl border border-stone-200 bg-[#faf7f0] p-6 dark:border-slate-700 dark:bg-slate-900">
-              <h2 className="mb-4 font-serif text-xl font-semibold text-[#26364a] dark:text-white">
+            {tocItems.length > 0 && <section className="mt-8 rounded-xl border border-stone-200 bg-[#faf7f0] p-4 sm:mt-10 sm:rounded-2xl sm:p-6 dark:border-slate-700 dark:bg-slate-900">
+              <h2 className="mb-4 font-serif text-lg font-semibold text-[#26364a] sm:text-xl dark:text-white">
                 Table of Contents
               </h2>
 
@@ -261,7 +262,7 @@ export default async function BlogDetailsPage({ params }: Props) {
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      className="text-[#1f3a5c] hover:underline dark:text-blue-400"
+                      className="break-words text-[#1f3a5c] hover:underline dark:text-blue-400"
                     >
                       {item.title}
                     </a>
@@ -271,22 +272,22 @@ export default async function BlogDetailsPage({ params }: Props) {
             </section>}
 
             {selectedCalculators.length > 0 && (
-              <section className="mt-8 rounded-2xl border border-blue-100 bg-blue-50 p-6 dark:border-blue-900 dark:bg-blue-950/30">
+              <section className="mt-8 rounded-xl border border-blue-100 bg-blue-50 p-4 sm:rounded-2xl sm:p-6 dark:border-blue-900 dark:bg-blue-950/30">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
                   Free interactive tools
                 </p>
-                <h2 className="mt-2 font-serif text-2xl font-semibold text-[#26364a] dark:text-white">
+                <h2 className="mt-2 font-serif text-xl font-semibold text-[#26364a] sm:text-2xl dark:text-white">
                   Calculate with your own numbers
                 </h2>
                 <p className="mt-2 text-stone-600 dark:text-slate-300">
                   Use the calculators related to this guide to compare scenarios instead of relying only on the examples.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                   {selectedCalculators.map((calculator) => (
                     <Link
                       key={calculator.slug}
                       href={`/${calculator.slug}`}
-                      className="rounded-full bg-[#1f3a5c] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#162a43]"
+                      className="rounded-xl bg-[#1f3a5c] px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#162a43] sm:rounded-full sm:py-2.5"
                     >
                       {calculator.name}
                     </Link>
@@ -296,19 +297,19 @@ export default async function BlogDetailsPage({ params }: Props) {
             )}
 
             {/* Content */}
-            <div className="mt-12 space-y-12">
+            <div className="mt-10 space-y-10 sm:mt-12 sm:space-y-12">
               {blog.content.map((section, index) => (
                   <section
                     key={`${index}-${section.heading}`}
                     id={section.heading ? section.heading.toLowerCase().replace(/\s+/g, "-") : undefined}
                     className="scroll-mt-24"
                   >
-                  {section.heading && <h2 className="mb-5 font-serif text-3xl font-semibold tracking-tight text-[#26364a] dark:text-white">
+                  {section.heading && <h2 className="mb-4 break-words font-serif text-2xl font-semibold tracking-tight text-[#26364a] sm:mb-5 sm:text-3xl dark:text-white">
                     {section.heading}
                   </h2>}
 
                   <div className="space-y-5">
-                    {section.bodyHtml ? <div className="blog-rich-content space-y-5 leading-8 text-stone-700 dark:text-slate-300 [&_h2]:scroll-mt-24 [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:font-semibold [&_h3]:font-serif [&_h3]:text-2xl [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:underline [&_img]:my-6 [&_img]:h-auto [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: unifiedBody?.bodyHtml ?? section.bodyHtml }} /> : <>{section.paragraphs.map((paragraph, idx) => (
+                    {section.bodyHtml ? <div className="blog-rich-content space-y-5 leading-7 text-stone-700 sm:leading-8 dark:text-slate-300 [&_h2]:scroll-mt-24 [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:font-semibold sm:[&_h2]:text-3xl [&_h3]:font-serif [&_h3]:text-xl [&_h3]:font-semibold sm:[&_h3]:text-2xl [&_ul]:list-disc [&_ul]:pl-5 sm:[&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-5 sm:[&_ol]:pl-6 [&_a]:break-words [&_a]:underline [&_img]:my-6 [&_img]:h-auto [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: unifiedBody?.bodyHtml ?? section.bodyHtml }} /> : <>{section.paragraphs.map((paragraph, idx) => (
                       <p
                         key={idx}
                         className="leading-8 text-stone-700 dark:text-slate-300"
@@ -334,14 +335,14 @@ export default async function BlogDetailsPage({ params }: Props) {
                     )}</>}
 
                     {section.table && (
-                      <div className="overflow-x-auto rounded-2xl border border-stone-200 dark:border-slate-700">
-                        <table className="w-full border-collapse">
+                      <div className="overflow-x-auto rounded-xl border border-stone-200 sm:rounded-2xl dark:border-slate-700">
+                        <table className="w-full min-w-[620px] border-collapse text-sm">
                           <thead>
                             <tr className="bg-[#1f3a5c] text-white">
                               {section.table.headers.map((header) => (
                                 <th
                                   key={header}
-                                  className="px-4 py-3 text-left"
+                                  className="px-3 py-3 text-left sm:px-4"
                                 >
                                   {header}
                                 </th>
@@ -358,7 +359,7 @@ export default async function BlogDetailsPage({ params }: Props) {
                                 {row.map((cell, cellIndex) => (
                                   <td
                                     key={cellIndex}
-                                    className="px-4 py-3 text-stone-700 dark:text-slate-300"
+                                    className="px-3 py-3 text-stone-700 sm:px-4 dark:text-slate-300"
                                   >
                                     {cell}
                                   </td>
@@ -407,8 +408,8 @@ export default async function BlogDetailsPage({ params }: Props) {
             </div>
 
             {/* FAQs */}
-            {blog.faqs.length > 0 && <section className="mt-16">
-              <h2 className="mb-6 font-serif text-3xl font-semibold text-[#26364a] dark:text-white">
+            {blog.faqs.length > 0 && <section className="mt-12 sm:mt-16">
+              <h2 className="mb-5 font-serif text-2xl font-semibold text-[#26364a] sm:mb-6 sm:text-3xl dark:text-white">
                 Frequently Asked Questions
               </h2>
 
@@ -416,7 +417,7 @@ export default async function BlogDetailsPage({ params }: Props) {
                 {blog.faqs.map((faq) => (
                   <div
                     key={faq.question}
-                    className="rounded-xl border border-stone-200 bg-[#faf7f0] p-5 dark:border-slate-700 dark:bg-slate-900"
+                    className="rounded-xl border border-stone-200 bg-[#faf7f0] p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-900"
                   >
                     <h3 className="font-semibold text-[#26364a] dark:text-white">
                       {faq.question}
@@ -431,8 +432,8 @@ export default async function BlogDetailsPage({ params }: Props) {
             </section>}
 
             {blog.sources && blog.sources.length > 0 && (
-              <section className="mt-16 rounded-2xl border border-stone-200 bg-[#faf7f0] p-6 dark:border-slate-700 dark:bg-slate-900">
-                <h2 className="font-serif text-3xl font-semibold text-[#26364a] dark:text-white">
+              <section className="mt-12 rounded-xl border border-stone-200 bg-[#faf7f0] p-4 sm:mt-16 sm:rounded-2xl sm:p-6 dark:border-slate-700 dark:bg-slate-900">
+                <h2 className="font-serif text-2xl font-semibold text-[#26364a] sm:text-3xl dark:text-white">
                   Sources and related tools
                 </h2>
                 <p className="mt-3 leading-7 text-stone-600 dark:text-slate-400">
@@ -459,8 +460,8 @@ export default async function BlogDetailsPage({ params }: Props) {
             )}
 
             {/* Related Blogs */}
-            {relatedBlogs.length > 0 && <section className="mt-16">
-              <h2 className="mb-6 font-serif text-3xl font-semibold text-[#26364a] dark:text-white">
+            {relatedBlogs.length > 0 && <section className="mt-12 sm:mt-16">
+              <h2 className="mb-5 font-serif text-2xl font-semibold text-[#26364a] sm:mb-6 sm:text-3xl dark:text-white">
                 Related Articles
               </h2>
 
@@ -469,7 +470,7 @@ export default async function BlogDetailsPage({ params }: Props) {
                   <Link
                     key={item.slug}
                     href={`/blog/${item.slug}`}
-                    className="group rounded-xl border border-stone-200 bg-[#faf7f0] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#1f3a5c]/50 hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
+                    className="group rounded-xl border border-stone-200 bg-[#faf7f0] p-4 transition-all duration-300 hover:-translate-y-1 hover:border-[#1f3a5c]/50 hover:shadow-md sm:p-5 dark:border-slate-700 dark:bg-slate-900"
                   >
                     <h3 className="font-serif text-lg font-semibold text-[#26364a] transition-colors group-hover:text-[#1f3a5c] dark:text-white dark:group-hover:text-blue-400">
                       {item.title}
@@ -492,7 +493,7 @@ export default async function BlogDetailsPage({ params }: Props) {
           </article>
 
           {/* Sidebar */}
-          <aside>
+          <aside className="min-w-0">
             <div className="sticky top-24 space-y-6">
               {relatedBlogs.length > 0 && <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                 <div className="border-b border-stone-200 bg-[#faf7f0] p-4 font-serif text-lg font-semibold text-[#26364a] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
