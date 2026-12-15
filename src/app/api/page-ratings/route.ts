@@ -24,7 +24,9 @@ export async function GET(request: NextRequest) {
   if (!path) return NextResponse.json({ error: "Invalid page." }, { status: 400 });
   return NextResponse.json(
     { summary: await getPageRatingSummary(path) },
-    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" } },
+    // Rating totals need to reflect a new vote immediately. Do not let the
+    // CDN serve a five-minute-old count to the next visitor.
+    { headers: { "Cache-Control": "private, no-store, max-age=0" } },
   );
 }
 
