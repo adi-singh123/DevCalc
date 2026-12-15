@@ -75,7 +75,9 @@ export function getPublishedSitePage(slug: string): Promise<SitePage | null> {
   const getCachedPage = unstable_cache(
     () => queryPublishedSitePage(slug),
     ["published-site-page", slug],
-    { revalidate: 60, tags: ["site-pages", `site-page:${slug}`] },
+    // CMS explicitly invalidates this tag after a save. A timed refresh would
+    // regenerate unrelated static listing and policy pages every minute.
+    { revalidate: false, tags: ["site-pages", `site-page:${slug}`] },
   );
   return getCachedPage();
 }

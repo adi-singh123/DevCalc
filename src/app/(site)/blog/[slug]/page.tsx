@@ -239,6 +239,7 @@ export default async function BlogDetailsPage({ params }: Props) {
                   width={1200}
                   height={630}
                   sizes="(max-width: 640px) 100vw, (max-width: 1280px) 75vw, 896px"
+                  unoptimized
                   priority
                   className="h-[200px] w-full object-cover sm:h-[300px] md:h-[360px]"
                 />
@@ -378,6 +379,7 @@ export default async function BlogDetailsPage({ params }: Props) {
                           alt={section.image.alt}
                           width={870}
                           height={318}
+                          unoptimized
                           className="h-auto w-full object-contain"
                         />
                         {section.image.caption && (
