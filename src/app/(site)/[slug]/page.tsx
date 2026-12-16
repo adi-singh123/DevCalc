@@ -20,7 +20,9 @@ import { getCategorySlug } from "@/src/data/categories/Category";
 import EmbedCalculatorSection from "@/src/components/calculator/EmbedCalculatorSection";
 import LatestArticlesForCalculator from "@/src/components/blog/LatestArticlesForCalculator";
 import CalculatorPageHero from "@/src/components/calculator/CalculatorPageHero";
-import ElectriViewCalculatorBanner from "@/src/components/ads/ElectriViewCalculatorBanner";
+import LongAd from "@/src/components/ads/LongAd";
+import SidebarAdSmall from "@/src/components/ads/SidebarAdSmall";
+import InContentAd from "@/src/components/ads/InContentAd";
 import PageRating from "@/src/components/calculator/PageRating";
 import { getPageRatingSummary } from "@/src/lib/pages/ratings";
 
@@ -136,8 +138,7 @@ export default async function CalculatorPage({ params }: Props) {
         ]}
       />
 
-      <ElectriViewCalculatorBanner />
-
+      <LongAd />
       <CalculatorPageHero calculator={calculator} />
       <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0">
@@ -243,6 +244,8 @@ export default async function CalculatorPage({ params }: Props) {
           {showEditorialAccountability && (
             <AuthorBio disclaimer={getDisclaimer(calculator.category)} category={calculator.category} />
           )}
+
+          <InContentAd />
         </div>
 
         <aside className="hidden lg:block">
@@ -253,6 +256,7 @@ export default async function CalculatorPage({ params }: Props) {
               initialCount={ratingSummary.count}
               className="mt-0"
             />
+            <SidebarAdSmall />
             <CalculatorListByCategory
               title={`More ${calculator.category} Calculators`}
               category={calculator.category}

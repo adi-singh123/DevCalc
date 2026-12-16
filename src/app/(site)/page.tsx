@@ -6,6 +6,7 @@ import CalculatorCategories from "@/src/components/home/Categories";
 import LatestCalculatorGuides from "@/src/components/home/LatestCalculatorGuides";
 import Container from "@/src/components/layout/Container";
 import WebsiteSchema from "@/src/components/seo/WebsiteSchema";
+import InContentAd from "@/src/components/ads/InContentAd";
 
 export const metadata: Metadata = {
   title: "DevCalc — Free Online Calculators for Finance, Health & More",
@@ -54,12 +55,14 @@ export default function HomePage() {
         <Features />
 
         <LatestCalculatorGuides />
+        <Container>
+          <InContentAd />
+        </Container>
         <section className="py-5">
           <Container>
             <PopularCalculators />
           </Container>
         </section>
-
 
         <CalculatorCategories />
       </main>

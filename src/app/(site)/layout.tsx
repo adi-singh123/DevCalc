@@ -9,7 +9,7 @@ import OrganizationSchema from "@/src/components/seo/OrganizationSchema";
 import ChatWidget from "@/src/components/chatbot/ChatWidget";
 import AssistantSchema from "@/src/components/seo/AssistantSchema";
 import PwaManager from "@/src/components/pwa/PwaManager";
-import AdSenseAutoAds from "@/src/components/ads/AdSenseAutoAds";
+import SiteAnalytics from "@/src/components/analytics/SiteAnalytics";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -192,7 +192,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
         <GoogleTagManager gtmId="GTM-K4GPT85Z" />
-        <AdSenseAutoAds />
+        <SiteAnalytics />
         <Script id="devcalc-service-worker" strategy="afterInteractive">
           {`if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {

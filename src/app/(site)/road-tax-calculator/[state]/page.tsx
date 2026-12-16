@@ -9,7 +9,6 @@ import RoadTaxCalculator from "@/src/components/calculator/renderers/Roadtaxcalc
 import InteractiveFaq from "@/src/components/common/InteractiveFaq";
 import StateSelectorSection from "@/src/components/calculator/StateSelectorSection";
 import Breadcrumbs from "@/src/components/seo/Breadcrumb";
-import ElectriViewCalculatorBanner from "@/src/components/ads/ElectriViewCalculatorBanner";
 import {
   Calendar,
   CheckCircle2,
@@ -202,7 +201,6 @@ export default async function RoadTaxStatePage({
           ]}
         />
 
-        <ElectriViewCalculatorBanner />
 
 
         {/* Page Header */}

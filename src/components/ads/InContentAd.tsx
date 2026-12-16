@@ -1,0 +1,18 @@
+import AdSenseSlot from "@/src/components/ads/AdSenseSlot";
+
+/** Responsive ad intended between two substantial content sections. */
+export default function InContentAd() {
+  const slot = process.env.NEXT_PUBLIC_ADSENSE_SLOT_IN_CONTENT;
+  if (!slot) return null;
+
+  return (
+    <div className="w-full py-5">
+      <AdSenseSlot
+        slot={slot}
+        format="auto"
+        className="mx-auto min-h-[250px] w-full max-w-[1200px]"
+        style={{ width: "100%", minHeight: 250 }}
+      />
+    </div>
+  );
+}
