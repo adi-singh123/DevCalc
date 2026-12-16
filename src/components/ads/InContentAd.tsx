@@ -1,8 +1,9 @@
 import AdSenseSlot from "@/src/components/ads/AdSenseSlot";
+import { adConfig } from "@/src/config/ads";
 
 /** Responsive ad intended between two substantial content sections. */
 export default function InContentAd() {
-  const slot = process.env.NEXT_PUBLIC_ADSENSE_SLOT_IN_CONTENT;
+  const slot = adConfig.inContent;
   if (!slot) return null;
 
   return (

@@ -1,8 +1,9 @@
 import AdSenseSlot from "@/src/components/ads/AdSenseSlot";
+import { adConfig } from "@/src/config/ads";
 
 /** One fixed 300×250 placement for desktop sidebars only. */
 export default function SidebarAdSmall() {
-  const slot = process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR;
+  const slot = adConfig.sidebar;
   if (!slot) return null;
 
   return (

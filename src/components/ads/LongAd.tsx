@@ -1,12 +1,13 @@
 import AdSenseSlot from "@/src/components/ads/AdSenseSlot";
+import { adConfig } from "@/src/config/ads";
 
 /**
  * Large section divider: 970×90 responsive desktop placement and a separate
  * 300×100 mobile placement. Use separate AdSense unit IDs for reliable fills.
  */
 export default function LongAd() {
-  const desktopSlot = process.env.NEXT_PUBLIC_ADSENSE_SLOT_LONG_AD;
-  const mobileSlot = process.env.NEXT_PUBLIC_ADSENSE_SLOT_LONG_AD_MOBILE;
+  const desktopSlot = adConfig.longDesktop;
+  const mobileSlot = adConfig.longMobile;
   if (!desktopSlot && !mobileSlot) return null;
 
   return (

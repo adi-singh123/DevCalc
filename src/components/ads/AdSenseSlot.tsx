@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { adConfig } from "@/src/config/ads";
 
 type AdFormat = "auto" | "rectangle" | "horizontal" | "vertical" | "fluid";
 const MIN_PRELOAD_DISTANCE_PX = 600;
@@ -170,7 +171,7 @@ export default function AdSenseSlot({
           ref={insRef}
           className="adsbygoogle relative z-10 block h-full w-full"
           style={style}
-          data-ad-client={process.env.NEXT_PUBLIC_ADSENSE_CLIENT || "ca-pub-3757135541422436"}
+          data-ad-client={adConfig.client}
           data-ad-slot={slot}
           {...(!fixedSize ? { "data-ad-format": format } : {})}
           {...(!fixedSize

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { adConfig } from "@/src/config/ads";
 
 // Kept as a fallback so the production ad loader remains configured even when
 // an environment variable has not yet been added in Vercel.
-const ADSENSE_CLIENT =
-  process.env.NEXT_PUBLIC_ADSENSE_CLIENT || "ca-pub-3757135541422436";
+const ADSENSE_CLIENT = adConfig.client;
 
 declare global {
   interface Window {
