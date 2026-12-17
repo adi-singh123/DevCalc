@@ -5,6 +5,7 @@ import { adConfig } from "@/src/config/ads";
 
 type AdFormat = "auto" | "rectangle" | "horizontal" | "vertical" | "fluid";
 const MIN_PRELOAD_DISTANCE_PX = 600;
+type AdState = "pending" | "filled" | "optimized" | "empty";
 
 interface AdSenseSlotProps {
   slot?: string;
@@ -19,6 +20,13 @@ declare global {
   interface Window {
     adsbygoogle?: unknown[];
   }
+}
+
+function defaultMinHeight(format: AdFormat) {
+  if (format === "rectangle") return 250;
+  if (format === "horizontal") return 90;
+  if (format === "vertical") return 600;
+  return 250;
 }
 
 /**
@@ -40,9 +48,7 @@ export default function AdSenseSlot({
   const insRef = useRef<HTMLModElement>(null);
   const pushed = useRef(false);
   const [isEligible, setIsEligible] = useState(false);
-  const [adState, setAdState] = useState<"pending" | "filled" | "empty">(
-    "pending",
-  );
+  const [adState, setAdState] = useState<AdState>("pending");
 
   useEffect(() => {
     if (!slot || isEligible) return;
@@ -65,29 +71,29 @@ export default function AdSenseSlot({
       );
     };
 
-    let intersectionObserver: IntersectionObserver | undefined;
-    let resizeObserver: ResizeObserver | undefined;
-
-    const activate = () => {
+    function activate() {
       if (!hasRenderableSize() || !isNearViewport()) return false;
       setIsEligible(true);
-      intersectionObserver?.disconnect();
+      intersectionObserver.disconnect();
       resizeObserver?.disconnect();
       return true;
-    };
+    }
 
-    if (activate()) return;
-
-    intersectionObserver = new IntersectionObserver(
+    const intersectionObserver = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) activate();
       },
       { rootMargin: `${preloadDistance}px 0px`, threshold: 0 },
     );
+    const resizeObserver = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(activate)
+      : undefined;
+
+    if (activate()) return;
+
     intersectionObserver.observe(element);
 
-    if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(activate);
+    if (resizeObserver) {
       resizeObserver.observe(element);
     }
     window.addEventListener("resize", activate);
@@ -107,7 +113,9 @@ export default function AdSenseSlot({
     } catch {
       // Ad blockers and an unavailable AdSense script must never break page UI.
       pushed.current = true;
-      setAdState("empty");
+      // Defer the UI update out of the effect body to avoid a cascading
+      // render while React is synchronising this external ad queue.
+      window.setTimeout(() => setAdState("empty"), 0);
     }
   }, [isEligible, slot]);
 
@@ -120,6 +128,10 @@ export default function AdSenseSlot({
       const status = element.getAttribute("data-ad-status");
       if (status === "filled" || element.querySelector("iframe")) {
         setAdState("filled");
+      } else if (status === "unfill-optimized") {
+        // Google may render an optimised/fallback outcome without a normal
+        // display creative. Do not leave our loading layer over that content.
+        setAdState("optimized");
       } else if (status === "unfilled") {
         setAdState("empty");
       }
@@ -148,16 +160,23 @@ export default function AdSenseSlot({
 
   if (!slot) return null;
 
+  const reservedMinHeight = style?.minHeight ?? style?.height ?? defaultMinHeight(format);
+  const reservedStyle: CSSProperties = {
+    width: style?.width ?? "100%",
+    ...style,
+    minHeight: reservedMinHeight,
+  };
+
   return (
     <div
       ref={containerRef}
-      className={`relative flex items-center justify-center ${className}`.trim()}
-      style={style}
+      className={`relative flex items-center justify-center transition-colors ${className}`.trim()}
+      style={reservedStyle}
       data-ad-placement={format}
     >
-      {adState !== "filled" && (
+      {adState !== "filled" && adState !== "optimized" && (
         <div
-          className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center gap-2 bg-slate-50/80 dark:bg-slate-900/60"
+          className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center gap-2 bg-slate-50/80 ring-1 ring-inset ring-slate-200/70 dark:bg-slate-900/60 dark:ring-slate-700"
           aria-hidden="true"
         >
           <span className="h-5 w-5 animate-spin rounded-full border-2 border-transparent border-r-orange-400 border-t-orange-400" />
@@ -170,7 +189,7 @@ export default function AdSenseSlot({
         <ins
           ref={insRef}
           className="adsbygoogle relative z-10 block h-full w-full"
-          style={style}
+          style={reservedStyle}
           data-ad-client={adConfig.client}
           data-ad-slot={slot}
           {...(!fixedSize ? { "data-ad-format": format } : {})}

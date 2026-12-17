@@ -188,9 +188,9 @@ export default async function CalculatorPage({ params }: Props) {
                 category={calculator.category}
                 compareWith={calculator.compareWith}
               />
-              <LongAd />
             </>
           )}
+          <LongAd />
 
           {calculator.slug === "road-tax-calculator" && (
             <StateSelectorSection
