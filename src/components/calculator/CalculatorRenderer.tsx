@@ -29,6 +29,7 @@ const calculatorLoaders: Record<string, () => Promise<CalculatorModule>> = {
   "date-calculator": () => import("./renderers/DateCalculator"),
   "gst-calculator": () => import("./renderers/GSTCalculator"),
   "emi-calculator": () => import("./renderers/EMICalculator"),
+  "uk-mortgage-calculator": () => import("./renderers/UkMortgageCalculator"),
   "mileage-calculator": () => import("./renderers/MileageCalculator"),
   "ev-mileage-calculator": () => import("./renderers/EvMileageCalculator"),
   "sip-calculator": () => import("./renderers/SIPCalculator"),
