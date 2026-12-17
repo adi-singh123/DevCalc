@@ -16,8 +16,17 @@ export default function BlogGuideCarousel({ articles }: { articles: BlogSummary[
 
   const goTo = useCallback((index: number) => {
     const next = (index + articles.length) % articles.length;
-    const card = trackRef.current?.children.item(next) as HTMLElement | null;
-    card?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+    const track = trackRef.current;
+    const card = track?.children.item(next) as HTMLElement | null;
+    // Never use scrollIntoView here: when this carousel is above the viewport,
+    // browsers may scroll the whole document back to the carousel. Only move
+    // the carousel's own horizontal scroll position.
+    if (track && card) {
+      track.scrollTo({
+        left: card.offsetLeft - track.offsetLeft,
+        behavior: "smooth",
+      });
+    }
     setActive(next);
   }, [articles.length]);
 
