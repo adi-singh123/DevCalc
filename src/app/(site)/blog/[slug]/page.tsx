@@ -15,6 +15,9 @@ import PageRating from "@/src/components/calculator/PageRating";
 import { getCategorySlug } from "@/src/data/categories/Category";
 import { formatBlogDate } from "@/src/utils/formatBlogDate";
 import { getPageRatingSummary } from "@/src/lib/pages/ratings";
+import LongAd from "@/src/components/ads/LongAd";
+import InContentAd from "@/src/components/ads/InContentAd";
+import SidebarAdSmall from "@/src/components/ads/SidebarAdSmall";
 
 type Props = {
   params: Promise<{
@@ -189,7 +192,8 @@ export default async function BlogDetailsPage({ params }: Props) {
         ]}
       />
 
-      <div className="mx-auto max-w-7xl px-4">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <LongAd />
       </div>
 
       {blog.faqs.length > 0 && <Script
@@ -232,18 +236,21 @@ export default async function BlogDetailsPage({ params }: Props) {
             </div>
 
             {blog.image && (
-              <figure className="mx-auto mt-8 max-w-4xl overflow-hidden rounded-xl border border-stone-200 bg-[#faf7f0] sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900">
-                <Image
-                  src={blog.image}
-                  alt={blog.imageAlt ?? blog.title}
-                  width={1200}
-                  height={630}
-                  sizes="(max-width: 640px) 100vw, (max-width: 1280px) 75vw, 896px"
-                  unoptimized
-                  priority
-                  className="h-[200px] w-full object-cover sm:h-[300px] md:h-[360px]"
-                />
-              </figure>
+              <>
+                <figure className="mx-auto mt-8 max-w-4xl overflow-hidden rounded-xl border border-stone-200 bg-[#faf7f0] sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900">
+                  <Image
+                    src={blog.image}
+                    alt={blog.imageAlt ?? blog.title}
+                    width={1200}
+                    height={630}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1280px) 75vw, 896px"
+                    unoptimized
+                    priority
+                    className="h-[200px] w-full object-cover sm:h-[300px] md:h-[360px]"
+                  />
+                </figure>
+                <InContentAd />
+              </>
             )}
 
             {blog.effectiveDate && (
@@ -514,6 +521,8 @@ export default async function BlogDetailsPage({ params }: Props) {
                   ))}
                 </div>
               </div>}
+
+              <SidebarAdSmall />
 
               <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white dark:border-slate-700 dark:bg-slate-900">
                 <div className="border-b border-stone-200 bg-[#faf7f0] p-4 font-serif text-lg font-semibold text-[#26364a] dark:border-slate-700 dark:bg-slate-900 dark:text-white">

@@ -82,17 +82,7 @@ export default function FormulaSection({
 
   return (
     <section
-      className="
-        mt-12
-        rounded-3xl
-        border
-        border-slate-200
-        bg-white
-        p-6
-        shadow-sm
-        dark:border-slate-700
-        dark:bg-slate-900
-      "
+      className="mt-12"
     >
       <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
         {title}
@@ -103,8 +93,8 @@ export default function FormulaSection({
           mt-6
           rounded-2xl
           border
-          border-blue-100
-          bg-blue-50/60
+          border-slate-300
+          bg-transparent
           p-6
           text-center
           dark:border-blue-900/40
@@ -116,7 +106,7 @@ export default function FormulaSection({
         </p>
       </div>
 
-      <p className="mt-6 leading-7 text-slate-600 dark:text-slate-300">
+      <p className="mt-6 text-base leading-7 text-slate-700 dark:text-slate-200">
         {explanation}
       </p>
 
@@ -126,8 +116,8 @@ export default function FormulaSection({
             mt-8
             rounded-2xl
             border
-            border-slate-200
-            bg-slate-50
+            border-slate-300
+            bg-transparent
             p-5
             dark:border-slate-700
             dark:bg-slate-800
@@ -137,12 +127,12 @@ export default function FormulaSection({
             Example Calculation
           </h3>
 
-          <p className="mt-3 text-slate-700 dark:text-slate-300">
+          <p className="mt-3 text-base text-slate-800 dark:text-slate-200">
             <strong>Input:</strong>{" "}
             {example.input}
           </p>
 
-          <p className="mt-2 text-slate-700 dark:text-slate-300">
+          <p className="mt-2 text-base text-slate-800 dark:text-slate-200">
             <strong>Output:</strong>{" "}
             {example.output}
           </p>
@@ -156,8 +146,8 @@ export default function FormulaSection({
               mt-8
               rounded-2xl
               border
-              border-slate-200
-              bg-slate-50
+              border-slate-300
+              bg-transparent
               p-5
               dark:border-slate-700
               dark:bg-slate-800
@@ -172,7 +162,7 @@ export default function FormulaSection({
                 (item) => (
                   <li
                     key={item}
-                    className="text-slate-600 dark:text-slate-300"
+                    className="text-base text-slate-700 dark:text-slate-200"
                   >
                     • {item}
                   </li>

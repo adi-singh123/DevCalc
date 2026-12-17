@@ -135,7 +135,7 @@ async function queryPublishedBlogSummaries(): Promise<BlogSummary[]> {
       SELECT ${SELECT_BLOG_SUMMARY_COLUMNS}
       FROM blog_posts
       WHERE status = 'published'
-      ORDER BY is_featured DESC, published_at DESC, id DESC
+      ORDER BY published_at DESC, id DESC
     `),
     "published blog summaries",
   );

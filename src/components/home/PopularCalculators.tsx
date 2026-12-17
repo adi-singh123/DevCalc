@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { getCalculatorDirectory } from "@/src/lib/calculators/repository";
 import CalculatorCard from "@/src/components/calculator/CalculatorCard";
 import { getCategorySlug } from "@/src/data/categories/Category";
-import LongAd from "@/src/components/ads/LongAd";
+import InContentAd from "@/src/components/ads/InContentAd";
 
 // SEO-optimized category copy map to dynamically populate descriptions based on context
 const CATEGORY_SEO_DESCRIPTIONS: Record<string, string> = {
@@ -99,7 +99,7 @@ export default async function CalculatorCategories() {
                   </Link>
                 </div>
               )}
-              {index < categories.length - 1 && <LongAd />}
+              {index < categories.length - 1 && <InContentAd />}
           </div>
         );
       })}

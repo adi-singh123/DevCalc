@@ -63,14 +63,14 @@ export default function FAQSection({ faqs }: FAQSectionProps) {
           return (
             <div
               key={index}
-              className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all hover:border-blue-200 dark:border-slate-800 dark:bg-slate-900"
+              className="overflow-hidden rounded-2xl border border-slate-300 bg-transparent transition-colors hover:border-blue-300 dark:border-slate-700"
             >
               <h3>
                 <button
                   type="button"
                   onClick={() => toggleFAQ(index)}
                   aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-4 p-5 text-left transition hover:bg-slate-50/60 dark:hover:bg-slate-800/50"
+                  className="flex w-full items-center justify-between gap-4 p-5 text-left transition hover:bg-slate-100/40 dark:hover:bg-slate-800/30"
                 >
                   <span className="flex items-center gap-3.5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
@@ -92,8 +92,8 @@ export default function FAQSection({ faqs }: FAQSectionProps) {
               </h3>
 
               {isOpen && (
-                <div className="border-t border-slate-100 bg-slate-50/40 px-5 py-4 dark:border-slate-800 dark:bg-slate-900/40">
-                  <p className="leading-relaxed text-sm sm:text-base text-slate-700 dark:text-slate-300">
+                <div className="border-t border-slate-300 bg-transparent px-5 py-4 dark:border-slate-700">
+                  <p className="text-base leading-relaxed text-slate-800 dark:text-slate-200">
                     {faq.answer}
                   </p>
                 </div>

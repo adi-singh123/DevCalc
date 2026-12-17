@@ -182,11 +182,14 @@ export default async function CalculatorPage({ params }: Props) {
           )}
 
           {hasCuratedComparisons && (
-            <CompareCalculatorSection
-              currentSlug={calculator.slug}
-              category={calculator.category}
-              compareWith={calculator.compareWith}
-            />
+            <>
+              <CompareCalculatorSection
+                currentSlug={calculator.slug}
+                category={calculator.category}
+                compareWith={calculator.compareWith}
+              />
+              <LongAd />
+            </>
           )}
 
           {calculator.slug === "road-tax-calculator" && (
@@ -250,6 +253,7 @@ export default async function CalculatorPage({ params }: Props) {
 
         <aside className="hidden lg:block">
           <div className="space-y-6">
+            <SidebarAdSmall />
             <PageRating
               pagePath={`/${calculator.slug}`}
               initialAverage={ratingSummary.average}

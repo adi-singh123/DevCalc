@@ -9,7 +9,7 @@ export default function SEOContent({
 
   return (
     <section className="mt-12">
-      <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <div>
         <div
           className="
             seo-content
@@ -25,9 +25,10 @@ export default function SEOContent({
             [&_h3]:font-semibold
 
             [&_p]:mb-4
+            [&_p]:text-base
             [&_p]:leading-7
-            [&_p]:text-slate-600
-            dark:[&_p]:text-slate-300
+            [&_p]:text-slate-800
+            dark:[&_p]:text-slate-200
 
             [&_ul]:mb-4
             [&_ul]:list-disc
@@ -45,6 +46,8 @@ export default function SEOContent({
             [&_blockquote]:pl-4
 
             [&_li]:mb-2
+            [&_li]:text-slate-800
+            dark:[&_li]:text-slate-200
 
             [&_strong]:font-bold
             [&_strong]:text-slate-900

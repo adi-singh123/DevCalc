@@ -51,10 +51,10 @@ export default function HomePage() {
       <main>
         <Hero />
 
+        <LatestCalculatorGuides />
 
         <Features />
 
-        <LatestCalculatorGuides />
         <Container>
           <InContentAd />
         </Container>

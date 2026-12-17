@@ -236,6 +236,32 @@ function hasHeading(headings, expression) {
   return headings.some((heading) => expression.test(heading));
 }
 
+/**
+ * Some models occasionally repeat a full paragraph at the end of a section.
+ * Remove that duplicate before editorial validation rather than publishing it
+ * or failing an otherwise useful daily draft. The validator below still
+ * rejects any remaining near-duplicate prose.
+ */
+function removeRepeatedParagraphs(html) {
+  const acceptedParagraphs = [];
+  let removed = 0;
+  const cleaned = String(html ?? "").replace(/<p>([\s\S]*?)<\/p>/gi, (whole, innerHtml) => {
+    const paragraph = cleanText(innerHtml);
+    if (!paragraph) return whole;
+    const isRepeat = acceptedParagraphs.some(
+      (previous) => textSimilarity(paragraph, previous) >= 0.9,
+    );
+    if (isRepeat) {
+      removed += 1;
+      return "";
+    }
+    acceptedParagraphs.push(paragraph);
+    return whole;
+  });
+  if (removed) console.warn(`Removed ${removed} repeated generated paragraph${removed === 1 ? "" : "s"}.`);
+  return cleaned;
+}
+
 function validateEditorialQuality(draft, richBody, headings, existing) {
   const body = cleanText(richBody).toLowerCase();
   const genericPhrases = ["no sign-up", "instant calculation", "best calculator", "formula explained", "verified standard"];
@@ -482,7 +508,9 @@ async function buildDraft(provider, topic) {
       content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nQuality structure: ${requiredStructure}\n\nReturn only the article HTML, with no markdown fences, commentary or JSON. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags. Write 6-12 H2 sections and ${MIN_WORDS}-${MAX_WORDS} useful words, but never pad with generic filler. Every paragraph must help a reader understand the calculator or decide how to use it. Do not include an FAQ section. Do not include links, images, attributes, markdown, sources, external rates, claims or invented facts. Never use generic sales phrases such as instant calculation, no sign-up, best calculator, formula explained, or verified standard.`,
     },
   ], 3_500, false);
-  const bodyHtml = normaliseBodyHtml(`${generatedBody}${internalToolLinksHtml(topic)}`);
+  const bodyHtml = normaliseBodyHtml(
+    removeRepeatedParagraphs(`${generatedBody}${internalToolLinksHtml(topic)}`),
+  );
 
   return {
     slug: topic.slug,
@@ -537,7 +565,10 @@ async function completeArticleLength(provider, draft, topic) {
     const bodyHtml = normaliseBodyHtml(extension, { requireHeading: canAddSection });
     completedDraft = {
       ...completedDraft,
-      content: [{ ...completedDraft.content[0], bodyHtml: `${existingBody}${bodyHtml}` }],
+      content: [{
+        ...completedDraft.content[0],
+        bodyHtml: removeRepeatedParagraphs(`${existingBody}${bodyHtml}`),
+      }],
     };
   }
 

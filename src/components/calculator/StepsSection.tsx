@@ -105,10 +105,9 @@ export default function StepsSection({
                 overflow-hidden
                 rounded-3xl
                 border
-                border-slate-200
-                bg-white
+                border-slate-300
+                bg-transparent
                 p-6
-                shadow-sm
                 transition-all
                 duration-300
                 hover:-translate-y-1
@@ -145,7 +144,7 @@ export default function StepsSection({
                 <div
                   className="
                     rounded-2xl
-                    bg-blue-50
+                    bg-transparent
                     p-4
                     text-blue-600
                     transition-transform
@@ -176,10 +175,10 @@ export default function StepsSection({
               <p
                 className="
                   mt-3
-                  text-sm
+                  text-base
                   leading-6
-                  text-slate-600
-                  dark:text-slate-400
+                  text-slate-700
+                  dark:text-slate-300
                 "
               >
                 {item.description}
