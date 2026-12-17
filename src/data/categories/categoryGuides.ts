@@ -220,8 +220,13 @@ export const CATEGORY_GUIDES: Record<string, CategoryGuide> = {
 
   "developer-tools": {
     overview:
-      "Developer utilities for formatting data, inspecting URLs, generating identifiers, and estimating website transfer emissions. Most text tools run in your browser; website carbon checks request public pages through DevCalc's server.",
+      "Developer utilities for calculating IP subnet boundaries, formatting data, inspecting URLs, generating identifiers, and estimating website transfer emissions. Most text tools run in your browser; website carbon checks request public pages through DevCalc's server.",
     subgroups: [
+      {
+        title: "Network & IP Planning",
+        description: "Calculate IPv4 CIDR masks, network and broadcast addresses, usable ranges, wildcard masks and IPv6 prefix boundaries locally.",
+        recommendedSlugs: ["ip-subnet-calculator"],
+      },
       {
         title: "Website Performance & Sustainability",
         description: "Measure public page weight, discovered requests, estimated CO2e and recognised green hosting.",
