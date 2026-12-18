@@ -1,0 +1,29 @@
+name: Deploy DevCalc to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-devcalc-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and reload DevCalc
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Deploy the committed main branch
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.DEVCAL_VPS_HOST }}
+          username: ${{ secrets.DEVCAL_VPS_USER }}
+          key: ${{ secrets.DEVCAL_VPS_SSH_KEY }}
+          port: ${{ secrets.DEVCAL_VPS_PORT }}
+          script: /home/devcalclive/bin/deploy-devcalc
