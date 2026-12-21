@@ -6,9 +6,9 @@ export default function ProudlyFeaturedOn() {
     <section className="bg-[#f1ece3] pb-16 dark:bg-slate-950" aria-labelledby="featured-on-title">
       <div className="mx-auto max-w-7xl px-4">
         <div className="rounded-2xl border border-stone-200 bg-[#faf7f0] px-5 py-8 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:px-8">
-          <p id="featured-on-title" className="text-sm font-medium text-slate-600 dark:text-slate-300">
+          <h2 id="featured-on-title" className="text-sm font-medium text-slate-600 dark:text-slate-300">
             Proudly Featured On
-          </p>
+          </h2>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
             <a
               href="https://launchbuff.com"
@@ -17,6 +17,7 @@ export default function ProudlyFeaturedOn() {
               title="Featured on LaunchBuff"
               className="rounded-xl border border-stone-200 bg-white px-4 py-3 transition hover:border-[#1f3a5c]/40 hover:shadow-sm dark:border-slate-700 dark:bg-slate-950"
             >
+              <h3 className="sr-only">LaunchBuff</h3>
               <Image
                 src="https://launchbuff.com/badge-featured-light.svg"
                 alt="Featured on LaunchBuff"
@@ -32,6 +33,7 @@ export default function ProudlyFeaturedOn() {
               title="Featured on tools.cafe"
               className="rounded-xl border border-stone-200 bg-white px-4 py-3 transition hover:border-[#1f3a5c]/40 hover:shadow-sm dark:border-slate-700 dark:bg-slate-950"
             >
+              <h3 className="sr-only">tools.cafe</h3>
               {/* tools.cafe supplies this external badge as a raster/SVG image. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -51,6 +53,7 @@ export default function ProudlyFeaturedOn() {
               title="Featured on AllToolsDirectory"
               className="rounded-xl border border-stone-200 bg-white px-4 py-3 transition hover:border-[#1f3a5c]/40 hover:shadow-sm dark:border-slate-700 dark:bg-slate-950"
             >
+              <h3 className="sr-only">AllToolsDirectory</h3>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="https://www.alltoolsdirectory.com/badges/featured-on.svg"
