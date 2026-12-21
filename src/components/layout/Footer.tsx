@@ -240,48 +240,6 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Featured On */}
-        <div className="border-t border-stone-200/60 dark:border-slate-700">
-          <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-3 px-6 py-6">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Proudly Featured On
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-6">
-              <a
-                href="https://launchbuff.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Featured on LaunchBuff"
-              >
-                <Image
-                  src="https://launchbuff.com/badge-featured-light.svg"
-                  alt="Featured on LaunchBuff"
-                  width="200"
-                  height="60"
-                  loading="lazy"
-                  className="h-auto w-auto"
-                />
-              </a>
-              
-              <a
-                href="https://tools.cafe"
-                target="_blank"
-                rel="noopener"
-                title="Featured on tools.cafe"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="https://tools.cafe/b/light.svg"
-                  alt="Featured on tools.cafe"
-                  width={200}
-                  height={60}
-                  loading="lazy"
-                />
-              </a>
-            </div>
-          </div>
-        </div>
       </div>
     </footer>
   );

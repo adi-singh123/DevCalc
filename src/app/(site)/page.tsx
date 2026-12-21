@@ -3,6 +3,7 @@ import Hero from "@/src/components/home/Hero";
 import Features from "@/src/components/home/Features";
 import PopularCalculators from "@/src/components/home/PopularCalculators";
 import CalculatorCategories from "@/src/components/home/Categories";
+import ProudlyFeaturedOn from "@/src/components/home/ProudlyFeaturedOn";
 import LatestCalculatorGuides from "@/src/components/home/LatestCalculatorGuides";
 import Container from "@/src/components/layout/Container";
 import WebsiteSchema from "@/src/components/seo/WebsiteSchema";
@@ -65,6 +66,7 @@ export default function HomePage() {
         </section>
 
         <CalculatorCategories />
+        <ProudlyFeaturedOn />
       </main>
     </>
   );
