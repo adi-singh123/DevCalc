@@ -79,6 +79,7 @@ export default function CalculatorSearch({ calculators }: { calculators: Calcula
                     calculator.slug
                   }
                   href={`/${calculator.slug}`}
+                  scroll
                   className="
                     block
                     border-b

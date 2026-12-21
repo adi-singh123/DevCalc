@@ -15,6 +15,7 @@ export default function CalculatorCard({ calculator }: Props) {
     <Link
       href={`/${calculator.slug}`}
       prefetch
+      scroll
       aria-label={`Open ${calculator.name}`}
       className="
         group

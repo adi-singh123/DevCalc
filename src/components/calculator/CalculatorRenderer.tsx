@@ -89,6 +89,7 @@ const calculatorLoaders: Record<string, () => Promise<CalculatorModule>> = {
   "marks-required-calculator": () => import("./renderers/MarksRequiredCalculator"),
   "exam-countdown-calculator": () => import("./renderers/ExamCountdown"),
   "business-days-calculator": () => import("./renderers/BusinessDaysCalculator"),
+  "2027-working-days-calculator": () => import("./renderers/WorkingDays2027Calculator"),
   "sukanya-samriddhi-calculator": () => import("./renderers/SukanyaSamriddhiCalculator"),
   "nps-calculator": () => import("./renderers/NPSCalculator"),
   "gratuity-calculator": () => import("./renderers/Gratuity"),

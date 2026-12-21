@@ -44,6 +44,7 @@ export default async function CalculatorListByCategory({
           <Link
             key={calculator.slug}
             href={`/${calculator.slug}`}
+            scroll
             className="block p-4 text-sm font-medium text-stone-700 transition-colors hover:bg-[#faf7f0] hover:text-[#1f3a5c] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             {calculator.name}

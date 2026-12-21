@@ -43,7 +43,7 @@ function topicId(title: string) {
 
 function CalculatorLink({ calculator }: { calculator: CalculatorDirectoryItem }) {
   return (
-    <Link href={`/${calculator.slug}`} prefetch className="group flex items-start justify-between gap-4 py-4 transition hover:bg-slate-50/80 dark:hover:bg-slate-900/60">
+    <Link href={`/${calculator.slug}`} prefetch scroll className="group flex items-start justify-between gap-4 py-4 transition hover:bg-slate-50/80 dark:hover:bg-slate-900/60">
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-slate-900 group-hover:text-blue-700 dark:text-white dark:group-hover:text-blue-300">{calculator.name}</span>
         <span className="mt-1 block text-sm leading-5 text-slate-600 dark:text-slate-400">{calculator.description}</span>

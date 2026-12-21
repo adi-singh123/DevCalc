@@ -349,7 +349,7 @@ export const CATEGORY_GUIDES: Record<string, CategoryGuide> = {
       {
         title: "Date & Chronological Calculations",
         description: "Compute exact calendar age, elapsed time durations, and business day differences excluding weekends.",
-        recommendedSlugs: ["age-calculator", "date-calculator", "time-duration-calculator", "business-days-calculator"],
+        recommendedSlugs: ["age-calculator", "date-calculator", "time-duration-calculator", "business-days-calculator", "2027-working-days-calculator"],
       },
       {
         title: "Conversions & Data Utilities",

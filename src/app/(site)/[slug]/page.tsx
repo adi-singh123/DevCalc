@@ -24,6 +24,7 @@ import LongAd from "@/src/components/ads/LongAd";
 import SidebarAdSmall from "@/src/components/ads/SidebarAdSmall";
 import InContentAd from "@/src/components/ads/InContentAd";
 import PageRating from "@/src/components/calculator/PageRating";
+import CalculatorRouteScrollTop from "@/src/components/calculator/CalculatorRouteScrollTop";
 import { getPageRatingSummary } from "@/src/lib/pages/ratings";
 
 // Calculator content is database-backed and rendered on every request so
@@ -99,6 +100,7 @@ export default async function CalculatorPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12">
+      <CalculatorRouteScrollTop />
       <FAQSchema faqs={calculator.faqs} />
       <CalculatorSchema calculator={calculator} />
       <BreadcrumbSchema

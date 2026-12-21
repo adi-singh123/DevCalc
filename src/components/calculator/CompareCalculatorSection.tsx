@@ -35,6 +35,7 @@ export default async function CompareCalculatorTable({ currentSlug, category, co
 
             <Link
               href={`/${calculator.slug}`}
+              scroll
               className="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
             >
               View
@@ -66,6 +67,7 @@ export default async function CompareCalculatorTable({ currentSlug, category, co
                 <td className="p-4 text-center">
                   <Link
                     href={`/${calculator.slug}`}
+                    scroll
                     className="inline-flex rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
                   >
                     View
