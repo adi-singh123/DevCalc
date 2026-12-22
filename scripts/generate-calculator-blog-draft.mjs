@@ -130,6 +130,35 @@ function fitArticleDescription(value, topicTitle) {
   return safeText(description, "Article description", 80, 280);
 }
 
+function shortTitle(value, max = 60) {
+  const text = cleanText(value);
+  return text.length <= max ? text : text.slice(0, max).replace(/\s+\S*$/, "").replace(/[,:;\-]+$/, "").trim();
+}
+
+function articleSeoForCalculator(calculator) {
+  const name = cleanText(calculator.name);
+  const purpose = cleanText(calculator.description).replace(/[.]+$/, "");
+  const formula = parseJson(calculator.formula_json, {});
+  const formulaTitle = typeof formula?.title === "string" ? cleanText(formula.title) : "";
+  const suffix = formulaTitle && formulaTitle.length < 44 ? formulaTitle : purpose;
+  const seoTitle = shortTitle(`${name}: ${suffix}`) || name;
+  const seoDescription = fitSeoDescription(
+    purpose.length < 118
+      ? `${purpose}. See the inputs, an illustrative check and the limits before using the result.`
+      : purpose,
+    purpose,
+    name,
+  );
+  return { seoTitle, seoDescription };
+}
+
+function readerFirstArticleTitle(calculator) {
+  const name = cleanText(calculator.name);
+  const purpose = cleanText(calculator.description).split(/[.!?]/)[0] ?? "";
+  const withoutRepeatedName = purpose.replace(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[:\\s-]*`, "i"), "");
+  return shortTitle(`${name}: ${withoutRepeatedName || "A Practical Guide"}`, 92);
+}
+
 function deterministicOption(seed, options) {
   const index = createHash("sha256").update(seed).digest().readUInt32BE(0) % options.length;
   return options[index];
@@ -138,6 +167,7 @@ function deterministicOption(seed, options) {
 function guideMetadata(calculator) {
   const name = cleanText(calculator.name);
   const category = String(calculator.category ?? "").toLowerCase();
+  const seo = articleSeoForCalculator(calculator);
   const byCategory = {
     math: [
       { title: `${name}: Reading the Numbers Behind the Answer`, description: `See how a ${name} turns its inputs into an answer, where an illustrative calculation helps, and which checks prevent common number-entry mistakes.` },
@@ -160,7 +190,7 @@ function guideMetadata(calculator) {
       { title: `Getting a Useful Result from a ${name}`, description: `This guide explains the information a ${name} works with, a simple check of the result and practical limits to remember for everyday use.` },
     ],
   };
-  return deterministicOption(calculator.slug, byCategory[category] ?? [
+  return { ...deterministicOption(calculator.slug, byCategory[category] ?? [
     {
       title: `${name}: What Affects the Result and How to Check It`,
       description: `Understand what a ${name} is designed to estimate, which details influence the output and what a reader should check before using an illustrative result.`,
@@ -169,13 +199,13 @@ function guideMetadata(calculator) {
       title: `A Reader's Guide to the ${name}`,
       description: `Follow the role of each input in a ${name}, see a realistic example and learn where the result is useful and where it needs more context.`,
     },
-  ]);
+  ]), title: readerFirstArticleTitle(calculator), ...seo };
 }
 
 function comparisonMetadata(calculator, partner) {
   const left = cleanText(calculator.name);
   const right = cleanText(partner.name);
-  return deterministicOption(`${calculator.slug}:${partner.slug}`, [
+  const metadata = deterministicOption(`${calculator.slug}:${partner.slug}`, [
     {
       title: `${left} or ${right}? Choosing the Right Calculation`,
       description: `Compare what ${left} and ${right} each answer, the information they need and the situations where one calculation is more useful than the other.`,
@@ -185,6 +215,58 @@ function comparisonMetadata(calculator, partner) {
       description: `A side-by-side look at how ${left} and ${right} differ, with illustrative scenarios and the limits to consider before treating either output as final.`,
     },
   ]);
+  return {
+    ...metadata,
+    seoTitle: shortTitle(`${left} vs ${right}: Which Calculator to Use`),
+    seoDescription: fitSeoDescription(
+      `Compare ${left} and ${right}. See what each calculator measures, the inputs they use, an illustrative example, and when each result is useful.`,
+      metadata.description,
+      `${left} vs ${right}`,
+    ),
+  };
+}
+
+function guideBlueprint(calculator) {
+  const name = cleanText(calculator.name);
+  const category = String(calculator.category ?? "").toLowerCase();
+  const blueprints = {
+    math: [
+      [`The problem ${name} helps solve`, `The numbers that shape the answer`, `Build the calculation step by step`, `A sample calculation from start to finish`, `Sanity checks before you use the answer`, `Where this method can mislead`],
+      [`Start with the question, not the formula`, `Choosing meaningful values for ${name}`, `What happens inside the calculation`, `An illustrative result`, `Reading the result in context`, `Common number-entry traps`],
+    ],
+    education: [
+      [`What this result can help a learner understand`, `Gather the right academic values`, `How the result is assembled`, `A classroom-style example`, `Using the answer to plan the next step`, `Limits of a single score`],
+      [`From raw marks or values to a useful check`, `Which details belong in the calculation`, `The method behind ${name}`, `Walk through an illustrative scenario`, `Questions to ask after seeing the result`, `Avoiding common study-planning errors`],
+    ],
+    utility: [
+      [`The everyday decision behind ${name}`, `Set up realistic inputs`, `How the estimate is produced`, `A practical sample scenario`, `What can change your result`, `Use the estimate with care`],
+      [`Before you start: define the situation`, `The details worth checking first`, `Following the calculation`, `Testing an illustrative case`, `Turning the output into an action`, `Where a quick estimate stops`],
+    ],
+    "developer tools": [
+      [`What ${name} checks`, `The technical values that matter`, `How the tool derives its output`, `A controlled example`, `Verify the output before acting`, `Technical limits and edge cases`],
+      [`Define the system or network question first`, `Input data and assumptions`, `Tracing the calculation or check`, `An illustrative technical scenario`, `How to validate the result`, `Cases this tool does not cover`],
+    ],
+    fun: [
+      [`What this name game does`, `The details used for the playful result`, `The pattern behind the score`, `Try an illustrative pair`, `Keep the result in perspective`, `Respect, privacy and entertainment limits`],
+      [`A lighthearted way to use ${name}`, `What you type into the game`, `Why the same input gives the same output`, `A sample result for illustration`, `Sharing a result responsibly`, `What a playful score cannot tell you`],
+    ],
+  };
+  const options = blueprints[category] ?? [
+    [`The practical question behind ${name}`, `Inputs that influence the result`, `How the calculation is built`, `A realistic illustrative scenario`, `Checking whether the result makes sense`, `Important limits before acting`],
+    [`Understand the decision before using the tool`, `Choose inputs that match your situation`, `What the result is based on`, `Follow an example with sample values`, `How to use the output carefully`, `When to seek more information`],
+  ];
+  return deterministicOption(`${calculator.slug}:outline`, options);
+}
+
+function comparisonBlueprint(leftName, rightName) {
+  return [
+    `The different questions ${leftName} and ${rightName} answer`,
+    `Compare the inputs side by side`,
+    `Where the methods take different paths`,
+    `Two illustrative scenarios`,
+    `Choose the calculation that fits the situation`,
+    `Limits shared by both results`,
+  ];
 }
 
 function normaliseBodyHtml(value, { requireHeading = true } = {}) {
@@ -280,6 +362,10 @@ function validateEditorialQuality(draft, richBody, headings, existing) {
   if (existing.metadata.some((item) => textSimilarity(draft.description, item.description) >= 0.8)) {
     throw new Error("Article description is too similar to an existing blog post.");
   }
+  const headingSignature = headings.join(" | ");
+  if (existing.headingSignatures.some((existingHeadings) => textSimilarity(headingSignature, existingHeadings) >= 0.78)) {
+    throw new Error("Article repeats the heading structure of an existing blog post.");
+  }
   if (draft.sources.some((source) => source.publisher === "DevCalc")) {
     throw new Error("Internal calculator links belong in related tools, not the Sources section.");
   }
@@ -294,14 +380,19 @@ function validateEditorialQuality(draft, richBody, headings, existing) {
     throw new Error("Article needs at least one supporting H3 subsection for readable detail.");
   }
 
+  const oldTemplateHeadings = ["what this calculator explains", "inputs you need", "formula or calculation method", "worked example", "how to interpret the result", "common mistakes and practical limits"];
+  if (headings.filter((heading) => oldTemplateHeadings.includes(heading)).length >= 3) {
+    throw new Error("Article follows the retired generic calculator-heading template.");
+  }
+
   if (draft.kind === "guide") {
     const guideChecks = [
-      [/what|meaning|purpose/, "what the calculator explains"],
-      [/input|value|information you need/, "the required inputs"],
-      [/formula|method|how .* work|calculation/, "the formula or calculation method"],
-      [/example|worked/, "a clearly labelled worked example"],
-      [/result|interpret|understand/, "how to interpret the result"],
-      [/mistake|limit|consider|tip/, "common mistakes, limits, or practical tips"],
+      [/what|meaning|purpose|question|decision|problem|situation/, "the purpose of the calculation"],
+      [/input|value|detail|data|number|variable|assumption/, "the inputs that shape the result"],
+      [/formula|method|how .* work|calculation|pattern|build|behind|derive/, "the calculation method"],
+      [/example|worked|sample|scenario|illustrative/, "a clearly labelled worked example"],
+      [/result|interpret|understand|output|action|check|validate/, "how to use or verify the result"],
+      [/mistake|limit|consider|tip|care|trap|edge|privacy|respect/, "limits, cautions, or practical tips"],
     ];
     for (const [expression, label] of guideChecks) {
       if (!hasHeading(headings, expression)) throw new Error(`Guide is missing a section about ${label}.`);
@@ -495,9 +586,12 @@ async function buildDraft(provider, topic) {
   const brief = topic.kind === "comparison"
     ? "Teach the difference between both calculations. Explain what each one means, how their inputs and methods differ, when each should be used, and where neither should be treated as final advice. Do not declare a universal winner."
     : "Teach the calculation in plain English: what it answers, the inputs, the formula or method, a worked example, result interpretation, mistakes and limitations.";
+  const outline = topic.kind === "comparison"
+    ? comparisonBlueprint(cleanText(topic.calculators[0].name), cleanText(topic.calculators[1].name))
+    : guideBlueprint(topic.calculators[0]);
   const requiredStructure = topic.kind === "comparison"
-    ? `Use these H2 sections in this order: What Each Calculator Means; Side-by-Side Comparison; How Their Methods Differ; Illustrative Examples; Key Differences That Matter; When to Use Each Calculator; Limits and Careful Use. The side-by-side comparison must contain exactly one HTML table with a header and at least these rows: purpose, primary inputs, calculation method, output, and best use case. Give a short illustrative example for both calculators, clearly labelled as illustrative.`
-    : `Use these H2 sections in this order: What This Calculator Explains; Inputs You Need; Formula or Calculation Method; Worked Example; How to Interpret the Result; Common Mistakes and Practical Limits. Include at least one useful H3 below the Formula or Calculation Method or Worked Example section. Explain every formula symbol or calculation step using only the supplied facts. Label all example values as illustrative; never present them as official rates, thresholds, rules, or personalised advice.`;
+    ? `Use these H2 sections in this order, adapted naturally to the topic: ${outline.join("; ")}. The side-by-side comparison must contain exactly one HTML table with a header and at least these rows: purpose, primary inputs, calculation method, output, and best use case. Give a short illustrative example for both calculators, clearly labelled as illustrative.`
+    : `Use these H2 sections in this order, adapted naturally to the topic: ${outline.join("; ")}. Include at least one useful H3 below the section about the method or the illustrative scenario. Explain every formula symbol or calculation step using only the supplied facts. Label all example values as illustrative; never present them as official rates, thresholds, rules, or personalised advice.`;
   const generatedBody = await chat(provider, [
     {
       role: "system",
@@ -505,7 +599,7 @@ async function buildDraft(provider, topic) {
     },
     {
       role: "user",
-      content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nQuality structure: ${requiredStructure}\n\nReturn only the article HTML, with no markdown fences, commentary or JSON. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags. Write 6-12 H2 sections and ${MIN_WORDS}-${MAX_WORDS} useful words, but never pad with generic filler. Every paragraph must help a reader understand the calculator or decide how to use it. Do not include an FAQ section. Do not include links, images, attributes, markdown, sources, external rates, claims or invented facts. Never use generic sales phrases such as instant calculation, no sign-up, best calculator, formula explained, or verified standard.`,
+      content: `Create a calculator-only ${topic.kind} article. Topic title: ${topic.title}. Editorial brief: ${brief}\n\nCalculator facts: ${JSON.stringify(facts)}\n\nQuality structure: ${requiredStructure}\n\nReturn only the article HTML, with no markdown fences, commentary or JSON. Use only h2, h3, p, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, b, i and br tags. Write 6-12 H2 sections and ${MIN_WORDS}-${MAX_WORDS} useful words, but never pad with generic filler. Every paragraph must help a reader understand the calculator or decide how to use it. The final H2 must be a topic-specific limitations, cautions, edge-cases, privacy, or practical-checks section and must explain at least two concrete ways a result can be misunderstood. Do not include an FAQ section. Do not include links, images, attributes, markdown, sources, external rates, claims or invented facts. Do not reuse generic headings such as “What This Calculator Explains”, “Inputs You Need”, “Formula or Calculation Method”, “Worked Example”, or “How to Interpret the Result”. Use the supplied topic-specific outline and make every heading specific to this calculator. Never use generic sales phrases such as instant calculation, no sign-up, best calculator, formula explained, or verified standard.`,
     },
   ], 3_500, false);
   const bodyHtml = normaliseBodyHtml(
@@ -515,8 +609,8 @@ async function buildDraft(provider, topic) {
   return {
     slug: topic.slug,
     title: topic.title,
-    seoTitle: fitSeoTitle(topic.title, topic.title),
-    seoDescription: fitSeoDescription(topic.description, "", topic.title),
+    seoTitle: fitSeoTitle(topic.seoTitle ?? topic.title, topic.title),
+    seoDescription: fitSeoDescription(topic.seoDescription ?? topic.description, topic.description, topic.title),
     description: fitArticleDescription(topic.description, topic.title),
     category: topic.calculators[0].category,
     author: "DevCalc Editorial Desk",
@@ -582,7 +676,7 @@ async function main() {
   try {
     const [calculatorResult, blogResult] = await Promise.all([
       database.execute(`SELECT slug, name, description, category, compare_with_json, formula_json, faqs_json FROM calculators WHERE status = 'published' ORDER BY is_popular DESC, sort_order, name`),
-      database.execute("SELECT slug, title, seo_description, description, related_calculator_slugs_json FROM blog_posts WHERE status IN ('draft', 'published')"),
+      database.execute("SELECT slug, title, seo_description, description, content_json, related_calculator_slugs_json FROM blog_posts WHERE status IN ('draft', 'published')"),
     ]);
     const calculators = calculatorResult.rows.map((row) => ({ ...row }));
     const existing = {
@@ -593,6 +687,14 @@ async function main() {
         title: cleanText(row.title),
         description: cleanText(row.seo_description || row.description),
       })),
+      headingSignatures: blogResult.rows.map((row) => {
+        const sections = asArray(row.content_json);
+        const bodyHtml = String(sections[0]?.bodyHtml ?? "");
+        const headings = bodyHtml
+          ? [...bodyHtml.matchAll(/<h2>([\s\S]*?)<\/h2>/gi)].map((match) => cleanText(match[1]))
+          : sections.map((section) => cleanText(section?.heading));
+        return headings.join(" | ");
+      }).filter(Boolean),
     };
     for (const row of blogResult.rows) {
       const related = asArray(row.related_calculator_slugs_json).filter((slug) => typeof slug === "string");
