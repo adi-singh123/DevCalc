@@ -12,6 +12,25 @@ import { getComparisons } from "@/src/lib/comparisons/repository";
 
 const APP_DIRECTORY = join(process.cwd(), "src", "app");
 
+// Turso stores CURRENT_TIMESTAMP values as UTC without an offset. Sitemap
+// <lastmod> values must be ISO 8601, so emit the equivalent India time with
+// its explicit +05:30 offset instead of passing through SQLite's space-only
+// timestamp format.
+function sitemapTimestampInIndia(value: string): string {
+  const utc = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)
+    ? new Date(`${value.replace(" ", "T")}Z`)
+    : new Date(value);
+  if (Number.isNaN(utc.getTime())) return value;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(utc).reduce<Record<string, string>>((result, part) => {
+    if (part.type !== "literal") result[part.type] = part.value;
+    return result;
+  }, {});
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}+05:30`;
+}
+
 function getStaticAppRoutes(directory = APP_DIRECTORY): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = join(directory, entry.name);
@@ -68,7 +87,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const comparisonUrls = comparisons.map((comparison) => ({
     url: `${baseUrl}/compare/${comparison.slug}`,
-    lastModified: comparison.updatedAt,
+    lastModified: sitemapTimestampInIndia(comparison.updatedAt),
   }));
 
   const stampDutyStateUrls = STAMP_DUTY_STATES.map((state) => ({
