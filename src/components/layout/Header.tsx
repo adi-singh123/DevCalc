@@ -25,6 +25,7 @@ type NavLink =
 const NAV_LINKS: NavLink[] = [
   { label: "Home", href: "/" },
   { label: "Calculators", href: "/calculators" },
+  { label: "Compare", href: "/compare" },
   { label: "Life Guide", href: "/improve-life" },
   {
     label: "Services",

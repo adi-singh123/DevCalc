@@ -181,10 +181,10 @@ export default function ContactPage() {
                   {apiError || "Please try again, or email us directly at "}
                   {!apiError && (
                     <a
-                      href="mailto:devcalc35052@gmail.com"
+                      href="mailto:devcalc@devcalc.in"
                       className="underline"
                     >
-                     devcalc35052@gmail.com
+                     devcalc@devcalc.in
                     </a>
                   )}
                 </p>
@@ -238,7 +238,7 @@ export default function ContactPage() {
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="you@example.com"
+                  placeholder="Enter your email address"
                   value={form.email}
                   onChange={handleChange}
                   className={`mt-1.5 w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition
@@ -366,11 +366,11 @@ export default function ContactPage() {
               Write to us directly and we&apos;ll reply within 24–48 hours.
             </p>
             <a
-              href="mailto:devcalc35052@gmail.com"
+              href="mailto:devcalc@devcalc.in"
               className="mt-4 flex items-center gap-2 break-all rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
             >
               <span className="text-lg shrink-0">✉️</span>
-              devcalc35052@gmail.com
+              devcalc@devcalc.in
             </a>
           </div>
 

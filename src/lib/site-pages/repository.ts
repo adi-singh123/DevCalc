@@ -12,6 +12,7 @@ export type SitePage = {
   keywords: string[];
   canonicalPath: string;
   bodyHtml: string;
+  faqs: { question: string; answer: string }[];
   updatedAt: string;
 };
 
@@ -53,6 +54,7 @@ function rowToSitePage(row: SitePageRow): SitePage {
     keywords,
     canonicalPath: requiredText(row.canonical_path, "canonical_path"),
     bodyHtml: requiredText(row.body_html, "body_html"),
+    faqs: typeof row.faqs_json === "string" ? JSON.parse(row.faqs_json) as { question: string; answer: string }[] : [],
     updatedAt: requiredText(row.updated_at, "updated_at"),
   };
 }
@@ -61,7 +63,7 @@ async function queryPublishedSitePage(slug: string): Promise<SitePage | null> {
   const result = await withRetry(
     () => getTursoClient().execute({
       sql: `SELECT slug, name, page_type, seo_title, seo_description, keywords_json,
-        canonical_path, body_html, updated_at FROM site_pages
+        canonical_path, body_html, faqs_json, updated_at FROM site_pages
         WHERE slug = ? AND status = 'published' LIMIT 1`,
       args: [slug],
     }),

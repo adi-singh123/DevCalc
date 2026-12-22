@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const kind = body?.kind;
   const slug = body?.slug;
-  if ((kind !== "blogs" && kind !== "calculators" && kind !== "pages") || typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+  if ((kind !== "blogs" && kind !== "calculators" && kind !== "pages" && kind !== "comparisons") || typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     return Response.json({ error: "Invalid content target" }, { status: 400 });
   }
   if (kind === "blogs") {
@@ -28,8 +28,13 @@ export async function POST(request: Request) {
     revalidateTag(`calculator:${slug}`, { expire: 0 });
     revalidatePath(`/${slug}`);
     revalidatePath("/calculators");
+  } else if (kind === "comparisons") {
+    revalidateTag("comparisons", { expire: 0 });
+    revalidateTag(`comparison:${slug}`, { expire: 0 });
+    revalidatePath(`/compare/${slug}`);
+    revalidatePath("/compare");
   } else {
-    if (!["about", "privacy-policy", "terms", "blog", "calculators"].includes(slug)) return Response.json({ error: "Page is not managed by the CMS" }, { status: 400 });
+    if (!["about", "privacy-policy", "terms", "blog", "calculators", "compare"].includes(slug)) return Response.json({ error: "Page is not managed by the CMS" }, { status: 400 });
     revalidateTag("site-pages", { expire: 0 });
     revalidateTag(`site-page:${slug}`, { expire: 0 });
     revalidatePath(`/${slug}`);

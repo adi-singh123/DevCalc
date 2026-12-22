@@ -36,7 +36,7 @@ export default function Footer() {
                 76, Pali, Gothawan, Jaunpur, Uttar Pradesh, India - 222162
               </p>
               <p className="mt-2 text-slate-600 dark:text-slate-400">
-                Email: devcalc35052@gmail.com | Phone: 8081158775
+                Email: devcalc@devcalc.in | Phone: 8081158775
               </p>
             </div>
 
@@ -195,6 +195,9 @@ export default function Footer() {
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm">
             <Link href="/calculators" className="hover:text-[#1f3a5c] dark:hover:text-blue-400">
               Calculators
+            </Link>
+            <Link href="/compare" className="hover:text-[#1f3a5c] dark:hover:text-blue-400">
+              Compare
             </Link>
             <Link href="/improve-life" className="hover:text-violet-700 dark:hover:text-violet-400">
               Life Guide

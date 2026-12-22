@@ -131,7 +131,7 @@ export default function AdvertisePage() {
               Start a conversation <ArrowRight size={18} aria-hidden="true" />
             </a>
             <a
-              href="mailto:devcalc35052@gmail.com?subject=Advertising%20enquiry%20for%20DevCalc"
+              href="mailto:devcalc@devcalc.in?subject=Advertising%20enquiry%20for%20DevCalc"
               className="inline-flex items-center rounded-xl border border-white/30 px-5 py-3 font-semibold text-white transition hover:bg-white/10"
             >
               Email us directly
@@ -243,10 +243,10 @@ export default function AdvertisePage() {
             review the details and reply with availability and suitable options.
           </p>
           <a
-            href="mailto:devcalc35052@gmail.com?subject=Advertising%20enquiry%20for%20DevCalc"
+            href="mailto:devcalc@devcalc.in?subject=Advertising%20enquiry%20for%20DevCalc"
             className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[#1f3a5c] px-6 py-3.5 font-bold text-white transition hover:bg-[#294d77]"
           >
-            Email devcalc35052@gmail.com <ArrowRight size={18} aria-hidden="true" />
+            Email devcalc@devcalc.in <ArrowRight size={18} aria-hidden="true" />
           </a>
         </div>
       </section>

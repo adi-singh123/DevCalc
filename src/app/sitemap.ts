@@ -8,6 +8,7 @@ import { STAMP_DUTY_STATES } from "@/src/data/states/stamp-duty-states";
 import { ROAD_TAX_STATES } from "@/src/data/states/road-tax-states";
 import { siteConfig } from "@/src/config/site";
 import { getPublishedSitePageSlugs } from "@/src/lib/site-pages/repository";
+import { getComparisons } from "@/src/lib/comparisons/repository";
 
 const APP_DIRECTORY = join(process.cwd(), "src", "app");
 
@@ -45,10 +46,11 @@ export const revalidate = 86400;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = siteConfig.url;
-  const [blogs, calculators, publishedSitePages] = await Promise.all([
+  const [blogs, calculators, publishedSitePages, comparisons] = await Promise.all([
     getPublishedBlogSummaries(),
     getPublishedCalculatorSlugs(),
     getPublishedSitePageSlugs(),
+    getComparisons(),
   ]);
 
   const calculatorUrls = calculators.map((slug) => ({
@@ -62,6 +64,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const blogUrls = blogs.map((blog) => ({
     url: `${baseUrl}/blog/${blog.slug}`,
     lastModified: blog.updatedAt ?? blog.lastVerified ?? blog.publishedDate,
+  }));
+
+  const comparisonUrls = comparisons.map((comparison) => ({
+    url: `${baseUrl}/compare/${comparison.slug}`,
+    lastModified: comparison.updatedAt,
   }));
 
   const stampDutyStateUrls = STAMP_DUTY_STATES.map((state) => ({
@@ -86,5 +93,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...stampDutyStateUrls,
     ...roadTaxStateUrls,
     ...blogUrls,
+    ...comparisonUrls,
   ];
 }
