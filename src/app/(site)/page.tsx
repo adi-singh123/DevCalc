@@ -5,6 +5,7 @@ import PopularCalculators from "@/src/components/home/PopularCalculators";
 import CalculatorCategories from "@/src/components/home/Categories";
 import ProudlyFeaturedOn from "@/src/components/home/ProudlyFeaturedOn";
 import LatestCalculatorGuides from "@/src/components/home/LatestCalculatorGuides";
+import FeaturedComparisons from "@/src/components/home/FeaturedComparisons";
 import Container from "@/src/components/layout/Container";
 import WebsiteSchema from "@/src/components/seo/WebsiteSchema";
 import InContentAd from "@/src/components/ads/InContentAd";
@@ -55,6 +56,8 @@ export default function HomePage() {
         <LatestCalculatorGuides />
 
         <Features />
+
+        <FeaturedComparisons />
 
         <Container>
           <InContentAd />
