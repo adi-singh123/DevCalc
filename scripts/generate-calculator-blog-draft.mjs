@@ -417,7 +417,9 @@ function validateEditorialQuality(draft, richBody, headings, existing) {
     // equivalent instead of forcing generic “meaning” or “overview” wording.
     [/what .* mean|meaning|overview|different questions|question.*answer|purpose|role/, "what both calculators mean"],
     [/comparison|side.by.side|difference/, "a side-by-side comparison"],
-    [/example|worked/, "examples for both calculators"],
+    // The required outline may use “Two illustrative scenarios” instead of
+    // the generic words “example” or “worked example”.
+    [/example|worked|illustrative|scenario|sample/, "examples for both calculators"],
     [/when to use|which .* use|choose/, "when to use each calculator"],
     [/limit|consider|mistake/, "limitations or cautions"],
   ];
