@@ -20,6 +20,9 @@ export interface Calculator {
 
   editorialIntro?: string;
 
+  contentImageUrl?: string;
+  contentImageAlt?: string;
+
   benchmarkContext?: {
     title: string;
     badge: string;

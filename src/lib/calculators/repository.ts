@@ -18,7 +18,7 @@ const SELECT_COLUMNS = `
   slug, name, description, category, is_popular, compare_with_json,
   seo_title, seo_description, seo_keywords_json, seo_content,
   editorial_intro, benchmark_context_json, steps_json, formula_json,
-  faqs_json, renderer_key
+  faqs_json, content_image_url, content_image_alt, renderer_key
 `;
 
 const DIRECTORY_COLUMNS = "slug, name, description, category, is_popular, compare_with_json";
@@ -74,6 +74,8 @@ function rowToCalculator(row: CalculatorRow): Calculator {
     },
     seoContent: text(row, "seo_content", true) ?? "",
     editorialIntro: text(row, "editorial_intro", true),
+    contentImageUrl: text(row, "content_image_url", true),
+    contentImageAlt: text(row, "content_image_alt", true),
     benchmarkContext: optionalJson<NonNullable<Calculator["benchmarkContext"]>>(row, "benchmark_context_json"),
     steps: json<Calculator["steps"]>(row, "steps_json", []),
     formula: json<Calculator["formula"]>(row, "formula_json"),

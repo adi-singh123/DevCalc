@@ -235,6 +235,13 @@ export default async function CalculatorPage({ params }: Props) {
             </>
           )}
           <FAQSection faqs={calculator.faqs} />
+          {calculator.contentImageUrl && (
+            <figure className="mt-10 overflow-hidden rounded-2xl border border-stone-200 bg-[#f4f5f7] dark:border-slate-700 dark:bg-slate-900">
+              {/* CMS image URLs are validated before saving; an optional image must never block calculator content. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={calculator.contentImageUrl} alt={calculator.contentImageAlt || `${calculator.name} illustration`} className="h-auto max-h-[430px] w-full object-cover" loading="lazy" />
+            </figure>
+          )}
           <SEOContent content={calculator.seoContent} />
 
           <LatestArticlesForCalculator
