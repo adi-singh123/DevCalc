@@ -111,11 +111,19 @@ function fitSeoDescription(value, fallback, topicTitle) {
   let description = cleanText(value);
   if (description.length < 120) description = cleanText(fallback);
   if (description.length < 120) {
-    description = `${cleanText(topicTitle)}. See the inputs that influence the result, a careful worked scenario and the checks worth making before relying on an estimate.`;
+    description = `${cleanText(topicTitle)}. Review the inputs, a worked example, result checks and practical limits before relying on an estimate.`;
   }
-  const helpfulEnding = " Use the related DevCalc calculator to check your own inputs.";
+  // A model can provide a short answer, while trimming a long answer at a
+  // word boundary can also remove enough text to fall just below the minimum.
+  // Repair the final value after trimming so one imperfect model response
+  // cannot fail the entire scheduled draft.
+  if (description.length > 164) description = description.slice(0, 164).replace(/\s+\S*$/, "").replace(/[,:;\-]+$/, "").trim();
+  const helpfulEnding = " Review the formula, an example and the practical limits before using the result.";
   if (description.length < 120) description = `${description}${helpfulEnding}`.trim();
-  if (description.length > 165) description = description.slice(0, 164).replace(/\s+\S*$/, "").replace(/[,:;\-]+$/, "").trim();
+  if (description.length > 164) description = description.slice(0, 164).replace(/\s+\S*$/, "").replace(/[,:;\-]+$/, "").trim();
+  // Extremely short titles can still leave a rare sub-120 result after the
+  // previous word-boundary trim. Use a deterministic final fallback.
+  if (description.length < 120) description = "Use this practical calculator guide to understand the inputs, follow an example, check the result and recognise important limitations.";
   if (!/[.!?]$/.test(description)) description = `${description}.`;
   return safeText(description, "SEO description", 120, 165);
 }
