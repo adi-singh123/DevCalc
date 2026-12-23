@@ -412,7 +412,10 @@ function validateEditorialQuality(draft, richBody, headings, existing) {
   }
 
   const comparisonChecks = [
-    [/what .* mean|meaning|overview/, "what both calculators mean"],
+    // The comparison blueprint deliberately uses topic-specific wording such
+    // as “The different questions X and Y answer”, so accept that substantive
+    // equivalent instead of forcing generic “meaning” or “overview” wording.
+    [/what .* mean|meaning|overview|different questions|question.*answer|purpose|role/, "what both calculators mean"],
     [/comparison|side.by.side|difference/, "a side-by-side comparison"],
     [/example|worked/, "examples for both calculators"],
     [/when to use|which .* use|choose/, "when to use each calculator"],
