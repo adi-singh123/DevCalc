@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Home } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 type BreadcrumbItem = {
   label: string;
@@ -14,15 +14,14 @@ export default function Breadcrumb({ items }: BreadcrumbProps) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className="mb-8 mt-2 flex items-center gap-1 rounded-xl border border-stone-200 bg-[#faf7f0] px-4 py-3 dark:border-slate-700 dark:bg-slate-900"
+      className="mb-8 mt-2 w-full bg-[#18181b] px-4 py-2.5 text-stone-100 sm:px-6"
     >
-      <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-4">
         <li>
           <Link
             href="/"
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1 font-medium text-stone-600 transition hover:bg-[#e9e2d6] hover:text-[#1f3a5c] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-blue-400"
+            className="hover:text-amber-300 hover:underline focus-visible:outline-amber-300"
           >
-            <Home size={15} />
             Home
           </Link>
         </li>
@@ -33,24 +32,25 @@ export default function Breadcrumb({ items }: BreadcrumbProps) {
           return (
             <li
               key={`${item.label}-${index}`}
-              className="flex items-center gap-1"
+              className="flex min-w-0 items-center gap-2"
             >
               <ChevronRight
-                size={15}
-                className="text-stone-400 dark:text-slate-600"
+                size={12}
+                aria-hidden="true"
+                className="shrink-0 text-amber-400"
               />
 
               {item.href && !isLast ? (
                 <Link
                   href={item.href}
-                  className="rounded-lg px-2 py-1 font-medium text-stone-600 transition hover:bg-[#e9e2d6] hover:text-[#1f3a5c] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-blue-400"
+                  className="wrap-anywhere hover:text-amber-300 hover:underline focus-visible:outline-amber-300"
                 >
                   {item.label}
                 </Link>
               ) : (
                 <span
-                  aria-current="page"
-                  className="rounded-lg px-2 py-1 font-semibold text-[#1f3a5c] dark:text-blue-400"
+                  aria-current={isLast ? "page" : undefined}
+                  className={isLast ? "wrap-anywhere font-medium text-amber-400" : "wrap-anywhere"}
                 >
                   {item.label}
                 </span>

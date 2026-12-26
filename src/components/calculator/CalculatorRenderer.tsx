@@ -115,6 +115,7 @@ const calculatorLoaders: Record<string, () => Promise<CalculatorModule>> = {
   "base64-encoder-decoder": () => import("./renderers/Base64EncoderDecoder"),
   "url-encoder-decoder": () => import("./renderers/UrlEncoderDecoder"),
   "ip-subnet-calculator": () => import("./renderers/IpSubnetCalculator"),
+  "website-to-ip-dns-lookup": () => import("./renderers/WebsiteDnsLookup"),
   "jwt-decoder": () => import("./renderers/JwtDecoder"),
   "hash-generator": () => import("./renderers/HashGenerator"),
   "unix-timestamp-converter": () => import("./renderers/UnixTimestampConverter"),

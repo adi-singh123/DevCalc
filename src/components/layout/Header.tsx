@@ -23,26 +23,9 @@ type NavLink =
     };
 
 const NAV_LINKS: NavLink[] = [
-  { label: "Home", href: "/" },
   { label: "Calculators", href: "/calculators" },
   { label: "Compare", href: "/compare" },
   { label: "Life Guide", href: "/improve-life" },
-  {
-    label: "Services",
-    id: "services",
-    children: [
-      {
-        label: "Software Mentoring & Prototypes",
-        href: "/college-project",
-        desc: "Guided Web, AI/ML & Mobile learning prototypes",
-      },
-      {
-        label: "Automation & Web Scraping",
-        href: "/want-automation",
-        desc: "Playwright, Selenium & Python automated workflows",
-      },
-    ],
-  },
   {
     label: "State Taxes",
     id: "state-taxes",
@@ -80,7 +63,6 @@ const NAV_LINKS: NavLink[] = [
       },
     ],
   },
-  { label: "Contact", href: "/contact" },
 ];
 
 export default function Header() {
@@ -358,13 +340,6 @@ export default function Header() {
                   className="block rounded-xl bg-[#1f3a5c] px-4 py-3 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-[#162a43] dark:bg-blue-600 dark:hover:bg-blue-500"
                 >
                   Explore All Calculators
-                </Link>
-                <Link
-                  href="/college-project"
-                  onClick={closeDrawer}
-                  className="block rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-2.5 text-center text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/50 dark:bg-emerald-950/40 dark:text-emerald-300"
-                >
-                  ⚡ Software Mentoring & Prototypes
                 </Link>
               </div>
             </nav>

@@ -14,17 +14,14 @@ import CompareCalculatorSection from "@/src/components/calculator/CompareCalcula
 import CalculatorSchema from "@/src/components/seo/CalculatorSchema";
 import BreadcrumbSchema from "@/src/components/seo/BreadcrumbSchema";
 import CalculatorListByCategory from "@/src/components/calculator/Calculatorlistbycategory";
-import AuthorBio from "@/src/components/common/AuthorBio";
 import StateSelectorSection from "@/src/components/calculator/StateSelectorSection";
 import { getCategorySlug } from "@/src/data/categories/Category";
-import EmbedCalculatorSection from "@/src/components/calculator/EmbedCalculatorSection";
 import LatestArticlesForCalculator from "@/src/components/blog/LatestArticlesForCalculator";
 import CalculatorPageHero from "@/src/components/calculator/CalculatorPageHero";
 import LongAd from "@/src/components/ads/LongAd";
 import SidebarAdSmall from "@/src/components/ads/SidebarAdSmall";
 import InContentAd from "@/src/components/ads/InContentAd";
 import PageRating from "@/src/components/calculator/PageRating";
-import CalculatorRouteScrollTop from "@/src/components/calculator/CalculatorRouteScrollTop";
 import { getPageRatingSummary } from "@/src/lib/pages/ratings";
 
 // Calculator content is database-backed and rendered on every request so
@@ -96,11 +93,12 @@ export default async function CalculatorPage({ params }: Props) {
   const ratingSummary = await getPageRatingSummary(`/${calculator.slug}`);
 
   const hasCuratedComparisons = Boolean(calculator.compareWith?.length);
-  const showEditorialAccountability = ["Finance", "Health", "Construction", "Vehicle"].includes(calculator.category);
+  const disclaimer = ["Finance", "Health"].includes(calculator.category)
+    ? getDisclaimer(calculator.category)
+    : undefined;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12">
-      <CalculatorRouteScrollTop />
       <FAQSchema faqs={calculator.faqs} />
       <CalculatorSchema calculator={calculator} />
       <BreadcrumbSchema
@@ -234,7 +232,6 @@ export default async function CalculatorPage({ params }: Props) {
               <FormulaSection {...calculator.formula} />
             </>
           )}
-          <FAQSection faqs={calculator.faqs} />
           {calculator.contentImageUrl && (
             <figure className="mt-10 overflow-hidden rounded-2xl border border-stone-200 bg-[#f4f5f7] dark:border-slate-700 dark:bg-slate-900">
               {/* CMS image URLs are validated before saving; an optional image must never block calculator content. */}
@@ -243,18 +240,15 @@ export default async function CalculatorPage({ params }: Props) {
             </figure>
           )}
           <SEOContent content={calculator.seoContent} />
+          <FAQSection faqs={calculator.faqs} />
 
           <LatestArticlesForCalculator
             calculatorSlug={calculator.slug}
             calculatorCategory={calculator.category}
           />
 
-          {calculator.category === "Developer Tools" && (
-            <EmbedCalculatorSection slug={calculator.slug} name={calculator.name} />
-          )}
-
-          {showEditorialAccountability && (
-            <AuthorBio disclaimer={getDisclaimer(calculator.category)} category={calculator.category} />
+          {disclaimer && (
+            <p className="mt-6 text-sm leading-relaxed text-stone-600 dark:text-slate-300">{disclaimer}</p>
           )}
 
           <InContentAd />

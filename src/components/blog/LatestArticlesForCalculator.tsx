@@ -52,10 +52,7 @@ export default async function LatestArticlesForCalculator({
       <section aria-labelledby="latest-articles-heading" className="mt-12">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-700 dark:text-blue-300">
-              Learn more
-            </p>
-            <h2 id="latest-articles-heading" className="mt-2 font-serif text-2xl font-semibold text-[#26364a] dark:text-white sm:text-3xl">
+            <h2 id="latest-articles-heading" className="font-serif text-2xl font-semibold text-[#26364a] dark:text-white sm:text-3xl">
               Latest helpful articles
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600 dark:text-slate-400">

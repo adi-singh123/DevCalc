@@ -4,6 +4,7 @@ import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 import "@/src/app/globals.css";
 import { siteConfig } from "@/src/config/site";
 import Header from "@/src/components/layout/Header";
+import RouteScrollTop from "@/src/components/layout/RouteScrollTop";
 import Footer from "@/src/components/layout/Footer";
 import OrganizationSchema from "@/src/components/seo/OrganizationSchema";
 import ChatWidget from "@/src/components/chatbot/ChatWidget";
@@ -209,6 +210,7 @@ export default function RootLayout({
         </Script>
         <OrganizationSchema />
         <AssistantSchema />
+        <RouteScrollTop />
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
